@@ -1,0 +1,99 @@
+# identifiant|anglais|francais|espagnol|portugais|japonais (jp : textes d'origine quand ils existent)
+D_G0|Start the game (Easy mode)|Commencer la partie (mode Easy)|Empezar la partida (modo Easy)|Começar o jogo (modo Easy)|ゲームを開始します（イージー）
+D_G1|Start the game (Normal mode)|Commencer la partie (mode Normal)|Empezar la partida (modo Normal)|Começar o jogo (modo Normal)|ゲームを開始します（ノーマル）
+D_G2|Start the game (Hard mode)|Commencer la partie (mode Hard)|Empezar la partida (modo Hard)|Começar o jogo (modo Hard)|ゲームを開始します（ハード）
+D_G3|Start the game (Lunatic mode)|Commencer la partie (mode Lunatic)|Empezar la partida (modo Lunatic)|Começar o jogo (modo Lunatic)|ゲームを開始します（ルナティック）
+D_EXTRA|Start the Extra stage|Commencer le niveau Extra|Empezar la fase Extra|Começar a fase Extra|エキストラステージを開始します
+D_HI|Show the current Hi-score|Voir les meilleurs scores|Ver las mejores puntuaciones|Ver os recordes|現在のハイスコアを表示します
+D_MUS|Go to Music Room|Aller à la salle de musique|Ir a la sala de música|Ir para a sala de música|音楽室に入ります
+D_OPT|Change settings here|Changer les réglages|Cambiar los ajustes|Mudar as configurações|各種設定を変更出来ます
+O_RANK|Choose the difficulty (excluding Extra)|Choisir la difficulté (sauf Extra)|Elegir la dificultad (excepto Extra)|Escolher a dificuldade (exceto Extra)|難易度を変更出来ます（除くエキストラ）
+O_LIVES|Initial lives (excluding Extra)|Vies au départ (sauf Extra)|Vidas iniciales (excepto Extra)|Vidas iniciais (exceto Extra)|ゲームスタート時の人数を変更出来ます（除くエキストラ）
+O_BOMBS|Initial bombs (excluding Extra)|Bombes au départ (sauf Extra)|Bombas iniciales (excepto Extra)|Bombas iniciais (exceto Extra)|ボムの使用回数を変更出来ます（除くエキストラ）
+O_BGM|Turn BGM on or off|Activer ou couper la musique|Activar o quitar la música|Ligar ou desligar a música|ＢＧＭの有無を変更出来ます
+O_SE|Turn SFX on or off|Activer ou couper les bruitages|Activar o quitar los efectos|Ligar ou desligar os efeitos|効果音の有無を変更出来ます
+O_TURBO|No added slowdown (standard)|Sans ralenti ajouté (standard)|Sin ralentización añadida (normal)|Sem lentidão adicional (padrão)|処理落ちをマシンのスピードに任せます（標準）
+O_STAGE|Choose the first stage|Choisir le premier niveau|Elegir la primera fase|Escolher a primeira fase|開始するステージを変更出来ます
+O_LANG|Choose the language of the texts|Choisir la langue des textes|Elegir el idioma de los textos|Escolher o idioma dos textos|言語を変更出来ます
+O_RESET|Return all settings to default|Remettre les réglages par défaut|Restaurar todos los ajustes|Restaurar as configurações|このオプションを全て標準に戻します
+O_QUIT|Exit options screen|Quitter les options|Salir de las opciones|Sair das opções|オプションを終了します
+O_SLOW|Slow in heavy fire (for beginners)|Ralenti si l'écran sature (débutants)|Más lento con muchas balas (novatos)|Mais lento com muitas balas (novatos)|敵弾の多い場所で、わざと処理落ち（スロー）させます（初心者用）
+R_SLOW|Slow Mode: this score is not recorded|Slow Mode : ce score ne compte pas|Slow Mode: los puntos no se guardan|Slow Mode: sem registro de pontos|スローモードでのプレイでは、スコアは記録されません
+B_ALLT|CONGRATULATION!!|FÉLICITATIONS !!|¡¡FELICIDADES!!|PARABÉNS!!|CONGRATULATION!!
+B_CLR|CLEAR BONUS|BONUS DE FIN DE NIVEAU|BONUS DE FASE|BÔNUS DE FASE|CLEAR BONUS
+B_ALL|All Clear:|Jeu terminé :|Juego completo:|Jogo completo:|オールクリア
+B_STG|Stage Bonus:|Bonus du niveau :|Bonus de fase:|Bônus de fase:|ステージボーナス
+B_DREAM|Dream Bonus:|Bonus Dream :|Bonus Dream:|Bônus Dream:|Dream Bonus
+B_GRZ|Graze Count x 50:|Frôlements x 50 :|Roces x 50:|Raspões x 50:|カスリ弾数　×　　５０
+B_PLY|Player x 10000:|Vies x 10000 :|Vidas x 10000:|Vidas x 10000:|残り人数　×１００００
+B_PTS|Point Items Collected: x|Objets de points : x|Objetos de puntos: x|Itens de pontos: x|　×　得点アイテム数　
+B_NM|+ No Miss Bonus:|+ Sans mourir :|+ Sin morir:|+ Sem morrer:|　＋　ノーミスボーナス
+B_NB|+ No Bomb Bonus:|+ Sans bombe :|+ Sin bombas:|+ Sem bombas:|　＋　ノーボムボーナス
+B_PTT|Point Items Total:|Total des objets :|Total de objetos:|Total de itens:|総得点アイテムボーナス
+B_TMO|Boss timed out:       x 0.0|Boss enfui :          x 0.0|Jefe huido:           x 0.0|Chefe fugiu:          x 0.0|悪霊ボス退治失敗！！　　　　　　　×　０．０
+B_C1|1 Continue Used:      x 0.8|1 continue :          x 0.8|1 continuación:       x 0.8|1 continue:           x 0.8|コンティニューペナルティ（１回）　×　０．８
+B_C2|2 Continues Used:     x 0.6|2 continues :         x 0.6|2 continuaciones:     x 0.6|2 continues:          x 0.6|コンティニューペナルティ（２回）　×　０．６
+B_C3|3 Continues Used:     x 0.4|3 continues :         x 0.4|3 continuaciones:     x 0.4|3 continues:          x 0.4|コンティニューペナルティ（３回）　×　０．４
+B_Q0|Easy Rank:            x 0.5|Mode Easy :           x 0.5|Modo Easy:            x 0.5|Modo Easy:            x 0.5|難易度ボーナス（Ｅａｓｙ）　　　　×　０．５
+B_Q1|Normal Rank:          x 1.0|Mode Normal :         x 1.0|Modo Normal:          x 1.0|Modo Normal:          x 1.0|難易度ボーナス（Ｎｏｒｍａｌ）　　×　１．０
+B_Q2|Hard Rank:            x 1.2|Mode Hard :           x 1.2|Modo Hard:            x 1.2|Modo Hard:            x 1.2|難易度ボーナス（Ｈａｒｄ）　　　　×　１．２
+B_Q3|Lunatic Rank:         x 1.4|Mode Lunatic :        x 1.4|Modo Lunatic:         x 1.4|Modo Lunatic:         x 1.4|難易度ボーナス（Ｌｕｎａｔｉｃ）　×　１．４
+B_TOT|Bonus Total:|Bonus total :|Bonus total:|Bônus total:|ボーナス合計
+K_CONT|CONTINUE ?|CONTINUER ?|¿CONTINUAR?|CONTINUAR?|CONTINUE ?
+K_YES|YES|OUI|SÍ|SIM|YES
+K_NO|NO|NON|NO|NÃO|NO
+K_CRED|CREDITS :|CRÉDITS :|CRÉDITOS:|CRÉDITOS:|CREDITS :
+K_OVER|GAME OVER|FIN DE PARTIE|FIN DE LA PARTIDA|FIM DE JOGO|GAME OVER
+K_NEXT|START : STAGE|START : NIVEAU|START: FASE|START: FASE|START : STAGE
+V_TITLE|Skill Verdict|Bilan|Evaluación|Avaliação|腕前判定
+V_L0|Rank|Difficulté|Dificultad|Dificuldade|難易度
+V_L1|Score|Score|Puntuación|Pontuação|最終得点
+V_L2|Deaths|Morts|Muertes|Mortes|ミス回数
+V_L3|Bombs used|Bombes|Bombas|Bombas|ボム使用回数
+V_L4|Completion|Progression|Progreso|Progresso|ゲーム達成率
+V_L5|Enemies|Ennemis|Enemigos|Inimigos|悪霊退治率
+V_L6|Items|Objets|Objetos|Itens|アイテム回収率
+V_L7|Points|Points|Puntos|Pontos|得点アイテム最高点率
+V_L8|Focus|Concentration|Concentración|Concentração|気合い
+V_L9|Slowdown|Ralentis.|Ralentización|Lentidão|処理落ち率
+V_SKILL|Your skill|Votre niveau|Tu nivel|Seu nível|あなたの腕前
+V_UNDEF|Undefined (slowdown)|Indéfini (ralentissements)|Indefinido (ralentización)|Indefinido (lentidão)|処理落ちによる判定不可
+V_SCORE|Score|Score|Puntuación|Pontuação|得点
+V_EXTRA|Extra Stage|Niveau Extra|Fase Extra|Fase Extra|エキストラ
+V_STAGE|Stage|Niveau|Fase|Fase|ステージ
+V_TOTAL|Total|Total|Total|Total|最終得点
+U_0|Lucifer-level Shooter|Joueur du niveau de Lucifer|Jugador del nivel de Lucifer|Jogador do nível de Lúcifer|ルシファー級シューター
+U_1|Demon|Démon|Demonio|Demônio|魔人
+U_2|Legendary Person|Légende vivante|Leyenda viva|Lenda viva|伝説の人
+U_3|Ultimate Expert|Expert ultime|Experto definitivo|Especialista supremo|究極の名人
+U_4|Grandmaster Shooter!!|Grand maître du tir !!|¡¡Gran maestro del disparo!!|Grão-mestre do tiro!!|シューター免許皆伝！！
+U_5|Super Grade A Shooter|Joueur de classe super A|Jugador de clase super A|Jogador de classe super A|超Ａ級シューター
+U_6|Grade A Shooter|Joueur de classe A|Jugador de clase A|Jogador de classe A|Ａ級シューター
+U_7|Superb Shooter|Joueur de haut niveau|Jugador de alto nivel|Jogador de alto nível|上級シューター
+U_8|Approved Shooter|Joueur reçu à l'examen|Jugador aprobado|Jogador aprovado|シューター合格
+U_9|Good at Shooting Games|Doué pour les jeux de tir|Bueno en juegos de disparos|Bom em jogos de tiro|シューティングのうまい人
+U_10|Pretty skilled|Plutôt doué|Bastante hábil|Bem habilidoso|けっこううまい
+U_11|A bit skilled|Assez doué|Algo hábil|Um pouco habilidoso|そこそこうまい
+U_12|Not that awful player|Joueur pas si mauvais|Jugador pasable|Jogador razoável|まあまあなプレイヤー
+U_13|Just another player|Joueur parmi d'autres|Un jugador más|Só mais um jogador|もうひとつなプレイヤー
+U_14|Put some more effort|Encore un petit effort|Esfuérzate un poco más|Esforce-se um pouco mais|もうちょっと頑張りましょう
+U_15|Having trouble|C'est un peu difficile|Te cuesta un poco|Está meio difícil|ちょっときついかも
+U_16|Still not quite|Pas encore ça|Todavía no|Ainda não foi|まだまだです
+U_17|This was pretty hard|C'était vraiment dur|Ha sido muy difícil|Foi bem difícil|かなりきついです
+U_18|Probably done|Sans doute fichu|Seguramente acabado|Provavelmente acabado|けっこう終わってるかも
+U_19|Done|Fichu|Acabado|Acabado|終わってます
+U_20|Very done|C'est bien dommage|Qué lástima|Que pena|残念です
+U_21|Start being serious|Jouez sérieusement|Juega en serio|Jogue a sério|まじめにやってね
+U_22|Beyond recovery|Irrécupérable|Irrecuperable|Irrecuperável|再起不能
+U_23|Just die, no seriously|Autant être mort|Mejor estarías muerto|Melhor estar morto|死んだ方がましかも
+U_24|Unable to assess|Impossible à évaluer|Imposible de evaluar|Impossível avaliar|判定不可
+U_25|Human failure|Indigne d'être humain|Indigno de ser humano|Indigno de ser humano|人間失格
+U_26|Try to become the best (lol)|But : le record national (lol)|Meta: ser el mejor (jaja)|Meta: ser o melhor (rs)|目標：　全一目指そう（笑）
+U_27|Try to score more|But : marquer plus de points|Meta: conseguir más puntos|Meta: fazer mais pontos|目標：　もっと稼ごう
+U_28|Try to 1CC|But : finir sans continue|Meta: acabar sin continuar|Meta: terminar sem continues|目標：１コインクリアをしよう
+U_29|Try to clear the game|But : finir le jeu|Meta: terminar el juego|Meta: terminar o jogo|目標：　クリアをしよう
+U_30|Challenge Normal difficulty|But : essayer le mode Normal|Meta: probar el modo Normal|Meta: tentar o modo Normal|目標：　ノーマルに挑戦しよう
+U_31|Use bombs to survive|But : survivre avec les bombes|Meta: usar bombas para vivir|Meta: usar bombas para viver|目標：　ボムを使って生きよう
+U_32|Collect more items|But : ramasser plus d'objets|Meta: recoger más objetos|Meta: pegar mais itens|目標：　得点アイテムを取ろう
+U_33|Stop dying so much|But : mourir moins souvent|Meta: morir menos|Meta: morrer menos|目標：　ミスを減らそう
+U_34|Save your bombs|But : économiser les bombes|Meta: ahorrar bombas|Meta: economizar bombas|目標：　ボムを節約しよう

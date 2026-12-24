@@ -1,0 +1,85 @@
+# jeu|fichier de MUSIC.DAT|titre anglais (OP.EXE du patch)|titre japonais (jeu d'origine)
+1|R_00|A Sacred Lot|A Sacred Lot
+1|R_01|Eternal Shrine Maiden|永遠の巫女
+1|R_02|Yin and Yang ~ The Posit...|The Positive and Negative
+1|R_03|Soul Devoted to God ~ H...|Highly Responsive to Prayers
+1|R_04|Strange Oriental Discourse|東方怪奇談
+1|R_05|Angel's Legend|天使伝説
+1|R_06|Oriental Magician|Oriental Magician
+1|R_07|Blade of Banishment|破邪の小太刀
+1|R_08|Magic Mirror|魔鏡
+1|R_09|The Legend of KAGE|the Legend of KAGE
+1|R_10|Now, Until the Moment You Die|いざ、倒れ逝くその時まで
+1|R_11|Civilization of Magic|Civilization of Magic
+1|R_12|Angel of a Distant Star|星幽天使
+1|R_13|Iris|アイリス
+2|H_OP|Fuumaroku ~ Pure Land Mandala|東方封魔録　～浄土曼荼羅
+2|H_ST00|Hakurei ~ Eastern Wind|博麗　～Eastern Wind
+2|H_ST00B|She's in a Temper!|She's in a temper!!
+2|H_ST01|End of Daylight|End of Daylight
+2|H_ST01B|Power of Darkness|やみのちから
+2|H_ST02|World of Empty Dreams|幻夢界
+2|H_ST02B|Bet on Death|死を賭して
+2|H_ST03|Himorogi, Burn in Violet|ひもろぎ、むらさきにもえ
+2|H_ST03B|Love-Coloured Magic|恋色マジック
+2|H_ST04|A Phantom's Boisterous Dance|東方封魔録　～幽幻乱舞
+2|H_ST04B|Complete Darkness|Complete Darkness
+2|H_ST05|Extra Love|エキストララブ
+2|H_ST05B|The Tank Girl's Dream|戦車むすめのみるゆめ
+2|H_END|Forest of Tohno|遠野の森
+2|H_STAFF|Legendary Wonderland|昔話わんだーらんど
+2|H_NG00|Hakurei Shrine Grounds|博麗神社境内
+2|H_NG01|Sunfall|陽落ちて
+2|H_NG02|Sealed Demon's Finale|封魔終演
+3|Y_OP|A Dream Transcending Space-Time|夢は時空を越えて
+3|Y_SELECT|Selection|Selection
+3|Y_00MM|Mystic Oriental Love Consult.|東方妖恋談
+3|Y_01MM|Reincarnation|Reincarnation
+3|Y_02MM|Dim. Dream|Dim. Dream
+3|Y_03MM|Tabula Rasa ~ The Empty Girl|Tabula rasa　～空白少女
+3|Y_04MM|Maniacal Princess|Maniacal Princess
+3|Y_05MM|Vanishing Dream ~ Lost Dream|夢消失　～Lost Dream
+3|Y_06MM|Visionary Game ~ Dream War|夢幻遊戯　～Dream War
+3|Y_DEC|Decisive Magic Battle! ~ F...|魔法決戦！～Fight it out!
+3|Y_07MM|Sailor of Time|Sailor of Time
+3|Y_08MM|Strawberry Crisis!!|Strawberry Crisis!!
+3|Y_DEMO1|Non-Unified Magic World Theory|非統一魔法世界論
+3|Y_DEMO2|Love of Magical Chimes|魔法鐘愛
+3|Y_DEMO3|Dream of Eternity|久遠の夢
+3|Y_DEMO4|Eastern Blue Sky|東方の青い空
+3|Y_DEMO5|Eternal Full Moon|永遠の満月
+3|Y_ED|Maple Dream...|Maple Dream...
+3|Y_SCORE|Ghostly Person's Holiday|霊人の休日
+3|Y_WIN|Victory Demo|勝利デモ
+3|Y_OVER|Game Over|ゲームオーバー
+3|Y_NG00|Winds of Time|時の風
+3|Y_NG01|Starbow Dream|スターボウドリーム
+3|Y_NG02|Phantasmagoria|Phantasmagoria
+4|G_OP|Gensokyo ~ Lotus Land Story|幻想郷　～ Lotus Land Story
+4|G_ST00|Witching Dream|Witching Dream
+4|G_ST10|Selene's Light|Selene's light
+4|G_ST00B|Decoration Battle|装飾戦　～ Decoration Battle
+4|G_ST01|Break the Sabbath|Break the Sabbath
+4|G_ST01B|Scarlet Symphony ~ Scarlet...|紅響曲　～ Scarlet Phoneme
+4|G_ST02|Bad Apple!!|Bad Apple!!
+4|G_ST02B|Spirit Battle ~ Perdition...|霊戦　～ Perdition crisis
+4|G_ST03|Alice Maestra|アリスマエステラ
+4|G_ST03C|Maiden's Capriccio|少女綺想曲　～ Capriccio
+4|G_ST03B|Vessel of Stars ~ Casket...|星の器　～ Casket of Star
+4|G_ST04|Lotus Love|Lotus Love
+4|G_ST04B|Sleeping Terror|眠れる恐怖　～Sleeping Terror
+4|G_ST05|Dream Land|Dream Land
+4|G_ST05B|Faint Dream ~ Inanimate Dream|幽夢　～ Inanimate Dream
+4|G_ST06|The Inevitably Forbidden Game|禁じざるをえない遊戯
+4|G_ST06B|Illusion of Maid ~ Icemilk...|メイド幻想　～ Icemilk Magic
+4|G_ST06C|Cute Devil ~ Innocence|かわいい悪魔　～ Innocence
+4|G_END1|Days|Days
+4|G_END2|Peaceful|Peaceful
+4|G_STAFF|Arcadian Dream|Arcadian Dream
+4|G_NAME|Those Who Live in Illusions|幻想の住人
+4|G_NG00|Lotus Road|Lotus Road
+4|G_NG01|Dreamy Pilot|Dreamy pilot
+4|G_NG02|Incomplete Plot|Incomplete Plot
+4|G_NG03|Border Land|Border Land
+4|G_NG04|Magic Shop of Raspberry|Magic Shop of Raspberry
+4|G_NG05|Crescent Dream|Crescent Dream

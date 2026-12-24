@@ -1,0 +1,407 @@
+1|Vejamos... Acho que era por aqui.
+2|Mas como se abre a porta de Makai?
+3|Parada aí!!
+4|!?
+5|Você está tentando ir para Makai, não é?
+6|Sim, mas...
+7|É claro que não vou deixar.
+8|Guardiã do portão de Makai/Sara
+9|Não me diga.
+10|...
+11|Está me ignorando?
+12|De jeito nenhum! Só preciso te dar uma surra.
+13|Quem falou nisso?
+14|Bem, você é a minha primeira presa em muito tempo...
+15|Você também queria lutar!
+16|Bom, vamos começar.
+17|Será que dá mesmo para entrar em Makai só vencendo?
+18|A luta foi divertida, mas perder não foi!
+19|Ora, claro que não.
+20|Eu sempre quis visitar Makai!
+21|Bom, e como se chega lá?
+22|Você não pode entrar em Makai!
+23|Chegou na hora certa!
+24|Você tem cara de quem sabe como se entra em Makai.
+25|Você é bem atrevida, hein?
+26|Será que vamos ter que lutar?
+27|Que tal pular essa parte e só me dizer o que eu quero saber?
+28|Nem pensar.
+29|Então vou me virar sozinha!
+30|Bom, tchau!
+31|Poxa...
+32|Hm, quem será aquela ALI?
+33|Não vou deixar você entrar em Makai!
+34|E daí?
+35|Eu consigo entrar em Makai sem a sua ajuda mesmo. (mentira)
+36|Ahn...
+37|De qualquer forma, eu disse que você não vai entrar!
+38|Você está no meu caminho.
+39|Eu não sou moleza.
+40|É, sim.
+41|Você vai se arrepender disso!!
+42|E então, se arrependeu de me enfrentar?
+43|Buááá...
+44|Hm, que cheiro de fraqueza!
+45|O que você quer dizer com isso?
+46|Não falei?
+47|Está zombando de mim?
+48|Talvez.
+49|Enfim, você está no meu caminho.
+50|É porque esse é o meu trabalho!!
+51|Coragem você tem. Vou te matar num instante.
+52|Pode tentar!
+53|Opa, acabou demorando bastante.
+54|Você não me matou num instante... (Snif)
+55|Deve ser a qualquer momento...
+56|Nossa, que coisa rara!
+57|Você por acaso é humana?
+58|Habitante de Makai/Louise
+59|Sou, sim! Parece que isso te incomoda.
+60|Não, nem um pouco!
+61|É que os seres daquele mundo raramente vêm aqui...
+62|Sei.
+63|Makai é um lugar agradável. Por que você não relaxa e faz
+64|um pouco de turismo enquanto está aqui?
+65|Espere um pouco...
+66|Sim?
+67|Você está tentando ir para o mundo humano, não está?
+68|Imagine, longe de mim!
+69|Já que você está aqui, vou te derrotar também!
+70|Por que tanta crueldade?!
+71|Não adianta tentar escapar com conversa!
+72|Mmmh...
+73|Ah, que pena! Eu queria tanto ir para o mundo humano.
+74|Até mais!
+75|Certo, acho que cheguei!
+76|Você é humana?
+77|E o que você tem com isso?
+78|Oh, nada. Só achei isso bastante incomum!
+79|Ah...
+80|Você é humana, mas seria porventura uma maga?
+81|Sou, mas...
+82|Que interessante. Conceda-me a honra de um duelo.
+83|Puxa, o pessoal de Makai é mesmo irritante.
+84|E não se contenha!
+85|Argh, tão forte...
+86|Se eu não fosse forte, não viria a um lugar como este.
+87|Oh? Devo estar perto. Olha uma nativa aqui.
+88|Oh, e quem seria você? Não parece humana...
+89|Eu sou humana! (mentira)
+90|E-entendo...
+91|Oh, você quer lutar?
+92|Bem... acho que sim.
+93|Eu não devia ter feito isso!
+94|O que deu em você...
+95|Chegamos!
+96|Oh, e quem seria você?
+97|Ah, o que eu faço? É o primeiro contato!
+98|Por acaso eu sou alienígena?
+99|Bom, você é de Makai, não é?
+100|Não sei por quê, mas já não gosto de você!
+101|Você não gosta de mim, então...?
+102|Então vou fazer isto!
+103|Bom, rumo a Makai!
+104|Eu não era páreo para ela...
+105|E agora, para onde eu vou?
+106|Você já foi longe demais!
+107|Você está exagerando! Não dá para ser um pouco menos violenta?
+108|Sou eu que estou sendo atacada aqui! (Não é bem assim)
+109|Se uma humana como você veio até aqui, deve estar pronta para nos enfrentar!!
+110|Bom, acho que sim...
+111|Que resposta desanimada é essa?
+112|Bruxa da morte/Alice/Margatroid
+113|Quer dizer que não estou pronta para perder.
+114|De onde será que vem essa confiança?
+115|Enfim, lá vou eu!
+116|Afinal, quem é você?
+117|E agora, para onde?
+118|Parece que o pessoal de Makai não é tão forte assim...
+119|Nossa, que audácia!
+120|Não fale grosso se você nem é boa em magia!
+121|Quer experimentar?
+122|Você não vai se safar dessa!!
+123|(Snif, snif)
+124|Esforce-se um pouco mais.
+125|Não tem ninguém mais forte?
+126|É você que está causando essa confusão toda, não é?!
+127|Nossa, que atitude agressiva. Quer lutar?
+128|Claro que quero! E queria que você sossegasse um pouco!!
+129|Bom, vamos começar?
+130|Aliás, o que você veio fazer aqui?
+131|Oh, isto é bem revigorante.
+132|É verdade.
+133|O que você veio fazer aqui?!
+134|Queria que você sossegasse um pouco!!
+135|Vim brincar, é claro.
+136|Se brincar aqui, você só vai atrapalhar.
+137|Volte para o lugar de onde veio.
+138|Oh, eu não quero.
+139|Muito bem...
+140|Infelizmente... bom, nem tanto... isto é um adeus!
+141|Oh, então você quer brincar comigo? Que alegria.
+142|Bom, vamos à próxima!
+143|Hm, tem algo estranho aqui...
+144|Finalmente você chegou!
+145|Estávamos esperando, visitante de outro mundo.
+146|...?
+147|Desta vez, você vai brincar conosco.
+148|Brincar de quê?
+149|...De qualquer forma, você não passará daqui...
+150|Ah, então tem mesmo alguma coisa logo adiante.
+151|Acha mesmo que pode derrotar nós duas?
+152|Bruxa negra/Yuki
+153|Bruxa branca/Mai
+154|Eu me pergunto é como eu poderia perder.
+155|Agora você passou dos limites!!
+156|Mai, vamos acabar com ela!!
+157|Isso não é bom... Não faço ideia de para onde ir...
+158|Não se preocupe!
+159|Nós vamos guiar você daqui em diante.
+160|Nós?
+161|Ah, aí estão vocês.
+162|E então, para onde vão me guiar?
+163|Para um lugar onde sua alma descanse em paz eterna, é claro.
+164|Ora, que gracinha!
+165|Eu alcanço vocês depois. Por que não vão na frente?
+166|Oh, mas é um lugar tão agradável.
+167|Eu vou guiar você...
+168|Hm, acho que estou ficando cansada.
+169|Então talvez você devesse se deitar!
+170|Bem-vinda, visitante de outro mundo.
+171|...!
+172|Vou levar você a um lugar onde poderá descansar por toda a eternidade.
+173|Infelizmente, é justamente de lá que eu vim...
+174|...!? Entendo, então é isso...
+175|?
+176|Então sou eu que vou levar vocês para lá.
+177|Yuki, pare de resmungar. Eu vou derrotá-la por você...
+178|Mai?
+179|Você parece pronta.
+180|Você me dá nos nervos! Mai, vamos acabar com ela!!
+181|Está bem...
+182|Todo mundo é meio fraco. Será que não tem ninguém mais forte por aqui?
+183|Oh, como eu?
+184|Você é mesmo forte?
+185|Nós seremos suas adversárias.
+186|Entendo, as duas de uma vez? Pode ser interessante.
+187|Bom, tudo depende da sua força.
+188|É claro, espero que seja interessante.
+189|Bom, por que não tentam?
+190|Ora, sua...!!
+191|Agora você vai ver!!
+192|Acabou a brincadeira!!
+193|Duas contra uma, e mesmo assim não bastou.
+194|Que humilhação...
+195|E agora, você se importa de me mostrar o caminho?
+196|Buááá!
+197|Não me faça perder tanto tempo, por favor!
+198|Como ela ficou tão forte?
+199|Bom, em frente!
+200|Vou te levar para lá, como prometi.
+201|Não, por favor!
+202|Mas a outra garota está te esperando lá.
+203|Obrigada. Foi até divertido.
+204|Quem é você?
+205|Já vim bem longe, mas quanto será que ainda falta...
+206|Logo adiante fica...
+207|Ei, você não é nada má.
+208|Agora que ela não me atrapalha mais, finalmente posso lutar a sério.
+209|Com certeza vou te derrotar!!
+210|Pelo visto, seria moleza de qualquer jeito.
+211|Por que você é tão forte?
+212|Agora eu queria conhecer a chefona de Makai.
+213|Eu te mostro o caminho...
+214|Você era só conversa.
+215|Onde será que encontro alguém mais forte?
+216|(Snif)
+217|Por que não se esforça um pouco mais?
+218|Vou, sim, agora que aquele peso morto se foi.
+219|Hm, você era tão forte quanto eu esperava. Ou seja, não o bastante.
+220|Você é forte demais...
+221|Bom, vou deixar as fracotes em paz.
+222|Bom, foi até interessante.
+223|Eu? Hmm, quem sabe.
+224|Não acredito que perdi para alguém como você!
+225|Então você finalmente chegou.
+226|Quem está aí?!
+227|Eu sabia que você viria.
+228|Na verdade, eu só estava voando por aí sem destino certo...
+229|E então, o que traz você aqui?
+230|Ah, é! Ultimamente tem gente demais daqui indo para o mundo humano!
+231|É um grande incômodo. Você não pode fazer nada?!
+232|Hmm... É que uma agência de viagens particular organiza excursões...
+233|Infelizmente, não posso opinar sobre isso.
+234|Mas que história é essa?
+235|Espere, particular... Então quem é você, afinal?
+236|Eu sou...
+237|Senhora Shinki!
+238|A senhora não precisa falar com uma pessoa como ESSA!
+239|Como «essa»?
+240|Cuidarei dela imediatamente, por favor, afaste-se, senhora Shinki.
+241|Acho que isto não merece que você se dê a esse trabalho,
+242|minha querida Yumeko...
+243|Bem, acho que vou deixar com você.
+244|Sim, senhora!
+245|Criada de Makai/Yumeko
+246|Posso falar alguma coisa?
+247|Muito bem, o que vou fazer com você?
+248|Se quer briga, eu topo! Pode vir!!
+249|Hi, hi, hi...
+250|Senhora Shinki! Desculpe-me!
+251|Agora é a vez dela! Vai levar uma bela surra! (O plano não era bem esse, mas...)
+252|Entendo... E?
+253|O que traz você aqui?
+254|Sei lá, turismo?
+255|Você foi violenta demais para eu acreditar nisso.
+256|Receio que você tenha que ir embora.
+257|Ah, bom, eu estava mesmo pensando em ir para casa...
+258|Como pode deixar uma pessoa como ESSA ir embora?!
+259|Não vou fechar os olhos para os estragos que ela causou!
+260|Oh, se não é minha querida Yumeko.
+261|Na verdade, eu pretendia pegá-la com a guarda baixa...
+262|Ah, é mesmo? Então me perdoe!
+263|Mesmo assim, a senhora não precisa sujar as mãos.
+264|Queira se recolher e deixar isto comigo.
+265|Então, acho que vou deixar com você.
+266|Hã, com licença, não estão se esquecendo de alguém? Tipo, da sua adversária?
+267|Espero que esteja preparada!!
+268|Na verdade, não estou.
+269|Você não deveria se preocupar mais consigo mesma?
+270|Agora vou dizer umas verdades àquela sua senhora metida!
+271|Certo, e o que é este lugar, exatamente?
+272|Este é o meu mundo.
+273|Ultimamente tem muitos seres de Makai no mundo humano.
+274|Como o mundo humano é meu, achei que devia dar uma olhada.
+275|Oh, desculpe. Acho que esquecemos de te avisar...
+276|Da próxima vez, não esqueceremos.
+277|E quem é você?
+278|Bem, eu sou...
+279|Os pecados dela contra Makai são muitos e graves! Não vou perdoá-la!!
+280|Minha querida Yumeko... Bem, se você diz que não a perdoa, então...
+281|Acho que vou deixar com você.
+282|O que é isso? Então ainda posso me divertir mais um pouco?
+283|Vou purificar você dos seus pecados.
+284|Não sei, talvez eu cometa mais alguns aqui...
+285|Hmpf, fiquei um pouco chateada por me tratarem assim.
+286|Algum problema?
+287|Quem sabe? O que você veio fazer aqui?
+288|Só vim brincar. Estava entediada.
+289|Você não está indo um pouco longe demais?
+290|Um massacre é só mais uma brincadeira. Humanos ou gente de Makai, tanto faz.
+291|Está zombando de Makai? Pois saiba que fui eu que fiz tudo aqui.
+292|Bom, comparada comigo...
+293|Um momento, não vou deixar você dizer uma coisa dessas.
+294|A senhora não deve sujar as mãos com alguém como ESTA!
+295|Cuidarei dela imediatamente, por favor, afaste-se, senhora Shinki.
+296|Oh, então você vai brincar comigo.
+297|Isso mesmo! Vou brincar com você!!
+298|Ora, que insolente.
+299|O pecado de nos insultar só pode ser pago com a morte!
+300|Hm, a outra era mais forte, não era? Talvez ela seja divertida!!
+301|Oh, não acredito que minha pequena Yumeko perdeu...
+302|Apareça!
+303|De tudo o que criei, Yumeko era uma das melhores...
+304|Se você a derrotou, com certeza não é uma qualquer.
+305|Você vive dizendo que «criou» coisas. Acha que é uma deusa, por acaso?
+306|Oh, perdoe-me por me apresentar tão tarde.
+307|A deusa de Makai/Shinki
+308|Exatamente, eu sou uma deusa. Este mundo de Makai é criação minha.
+309|Ah, entendi...
+310|Então fica simples. Diga isto aos seres de Makai.
+311|O quê?
+312|Que não venham tanto ao mundo humano!
+313|Entendo. Mais tarde verei o que posso fazer.
+314|Mais tarde não, agora!
+315|Bem, talvez acabe sendo «agora».
+316|Direi a eles depois que você desaparecer.
+317|Você quer lutar?!
+318|O preço por perturbar o meu mundo é alto.
+319|Não posso tolerar isto de forma alguma.
+320|Tudo bem. Mas, se eu vencer, é bom você cumprir a promessa!
+321|Me derrotar? Que ridículo!! Uma sacerdotisa não passa de um cão dos deuses.
+322|É, bom...
+323|Lá vou eu!!
+324|Se você a derrotou, está claro que não é uma qualquer.
+325|Já que estou aqui, talvez eu derrote você também.
+326|De onde vem essa autoconfiança?
+327|Só não estou com vontade de perder.
+328|Hmmmm.
+329|Anda, vamos começar.
+330|Depois de te derrotar, posso ir para a próxima mais forte.
+331|Sinto muito, mas não existe «próxima».
+332|Eu sou a deusa que criou Makai. Não há ninguém mais forte do que eu.
+333|!!
+334|Entendi. Que pena.
+335|Acha mesmo que sua falsa magia humana pode me enfrentar?
+336|Chamar de «falsa» não é só desculpa de perdedora?
+337|Hmpf, que insolência!! Vou te mostrar o que é magia de verdade.
+338|Oh, eu ficaria TÃO feliz em ver.
+339|Apareça.
+340|Mas você conseguiu derrotá-la. Afinal, quem é você?
+341|Aquela garota de antes foi você que criou?
+342|Oh, perdão.
+343|Fui eu que criei Makai. Sou a deusa de Makai.
+344|Sabe, Yumeko não era um golem nem nada, era só uma habitante comum de Makai.
+345|Entendi. Pois eu sou a deusa do mundo humano. (mentira)
+346|Enfim, há habitantes de Makai demais indo para o mundo humano.
+347|Entendo. Bem, se você conseguir me derrotar, farei algo a respeito.
+348|Entendi. Nesse caso, vamos começar?
+349|Espero que você se divirta, nem que seja um pouco.
+350|Só não sei se vai ser divertido para você!!
+351|Hmpf, que audácia!!
+352|Vamos começar!!
+353|Saia daí.
+354|Hmpf. O que é você, algum tipo de deusa?
+355|Oh, perdoe-me por me apresentar tão tarde.
+356|Exatamente, eu sou uma deusa. Tudo aqui em Makai foi criado por mim.
+357|Oh, é mesmo?
+358|Já faz tempo demais que ninguém detém você em Makai.
+359|Isto não tem precedentes, mas eu mesma vou punir você. É melhor se preparar.
+360|Hm, você também é bem insolente. Mesmo para uma deusa, poder é tudo!
+361|Muito bem. Vejamos qual de nós é a mais poderosa.
+362|Mesmo que eu seja mais fraca, não vou admitir!
+363|Agora é você que está sendo insolente! Não passa de uma humana!!
+364|Não me misture com aqueles humanos!!
+365|Tanto faz!
+366|Vamos lá!!
+367|Finalmente você chegou.
+368|Há quanto tempo.
+369|Alice da terra da magia/Alice Margatroid
+370|A gente se conhece?
+371|Eu vim até aqui só para te derrotar!
+372|Bom, agradeço o esforço.
+373|E, para isso, decorei todo tipo de magia.
+374|Mas você ainda está olhando para o livro.
+375|É uma magia tão poderosa que não dá para usar sem olhar o livro.
+376|É incrivelmente forte!!
+377|É mesmo?
+378|Isso mesmo. Vou te mostrar agora!!
+379|Eu falei que você não consegue me vencer!
+380|Argh, nunca mais chego perto de você.
+381|Faz tanto tempo assim?
+382|Desta vez eu não vou perder!!
+383|Nossa, quanta confiança.
+384|Consegui um grimório com os feitiços da magia suprema.
+385|Ooh, eu adoraria ter um desses.
+386|Uma humana como você jamais conseguiria dominar esta magia.
+387|É mesmo? Bom, eu não me importaria de dar só uma espiadinha...
+388|Vou te dar uma amostra, queira você ou não!!
+389|Pelo visto, você também não sabia usar essa magia.
+390|Por que não consigo te vencer?
+391|Oh, é que não me lembro da cara de cada peixe pequeno que encontro.
+392|Não importa, porque você não vai sair daqui ilesa.
+393|Vou te esmagar com esta magia suprema!
+394|Dá mesmo para lutar com o nariz enfiado nesse livro?
+395|Não precisa se preocupar! Vou te mostrar agora mesmo!!
+396|Você era bem forte. Vamos repetir qualquer dia, está bem?
+397|Não, de jeito nenhum! Nunca mais!
+398|Faz mesmo, não é? O que traz você até aqui?
+399|? Eu vim até aqui só para te derrotar!
+400|Aliás, quem é você?
+401|(Ignora) E, para isso, aprendi muitos feitiços.
+402|Então você vai brincar comigo?
+403|Vou, sim! Com esta magia suprema!
+404|Suprema?
+405|Sim! Vou te mostrar agora mesmo!!
+406|Você era um pouco forte, mas não tanto quanto eu.
+407|Você é forte demais!

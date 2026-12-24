@@ -1,0 +1,288 @@
+1|Reimu: ¡Parece que eras perra ladradora, poco mordedora!
+2|Shinki: ¿Cómo puedes ser tan fuerte?①
+3|Reimu: Es lo normal, lo normal.②
+4|Shinki: Por cierto, ¿a qué habías venido a Makai?
+5|Reimu: ¡Si no paro de decirlo! ¡Últimamente vienen demasiados demonios al mundo humano!
+6|Reimu: ¡¡Eres la diosa de su mundo, así que haz algo!!
+7|Shinki: Supongo que no hay más remedio. Por respeto a tu fuerza, haré algo...
+8|Reimu: Sí, te lo encargo.
+9|Shinki: Vale, vale.①
+10|Reimu: Bueno, pues yo me voy.②
+11|Shinki: (Snif, snif) (Lo ha destrozado todo y se ha ido a casa...)
+12|Algún tiempo después...
+13|Reimu: Por fin ha vuelto la paz.② (Aunque este sitio siempre parece tranquilo.①)
+14|Reimu: Bueno, ¿y ahora qué hago?
+15|Reimu: ....
+16|Reimu: De momento, empezaré por barrer el patio...
+17|Reimu: ......
+18|Reimu: Aaah, al final no tengo nada más que hacer...
+19|Reimu: No hay nada más aburrido que la paz.
+20|Reimu: Uf.
+21|Reimu: ...¿Eh?
+22|Reimu: ¿Qué es eso? Algo brilla por allí...
+23|Reimu: ¿...?
+24|Reimu: ¿Ah?
+25|Reimu: Se está acercando...
+26|Reimu: Ah, solo era un demonio...
+27|Reimu: ¿Se habrá quedado atrapada en este mundo después de aquel jaleo?
+28|Reimu: Bueno, podría librarme de ella, pero...
+29|Reimu: Esta vez no sé si me toca a mí encargarme, así que mejor la dejo en paz...①
+30|Reimu: Hmm.
+31|Reimu: Ya que me sobra el tiempo, ¿y si la atrapo y me la quedo de mascota?①
+32|Reimu: Sí, qué santuario tan raro tengo.①①
+33|Reimu: ¿Hm?
+34|Reimu: ¿Aah?
+35|Reimu: ¡Eh, oye!①①
+36|Reimu: ¿Qué está pasando? ¡De repente los demonios se han multiplicado!①①
+37|Reimu: Espero que Shinki esté cumpliendo su promesa...④
+38|Shinki: ¿Me llamabas?
+39|Reimu: Sí.④
+40|Shinki: ...
+41|Reimu: ...
+42|Reimu: ¿Y tú qué haces aquí?①
+43|Shinki: Lo siento, no me hacen caso.①
+44|Shinki: Verás, resulta que los habitantes de Makai descubrieron el mundo humano y consiguieron
+45|el poder de abrir un agujero en la barrera.①
+46|Shinki: Así que han venido aquí sin contar conmigo.①
+47|Reimu: Y eso significa...
+48|Shinki: Sí, supongo que ahora pueden venir en cualquier momento y a cualquier lugar.
+49|Reimu: Oye, ¿cómo que «supongo»?①
+50|Shinki: Lo siento, ya no puedo hacer nada.①
+51|Reimu: ¡Pero si eres una diosa!①
+52|Shinki: Eh, bueno, verás...①
+53|Shinki: En fin, que tengas un buen día.
+54|Reimu: ¡Oye, tú!①
+55|Shinki: ¡Hasta luego!①
+56|Reimu: ¡Eeeh!④
+57|Reimu: ¿Y ahora qué se supone que hago?①
+58|Reimu: ¡¡Esto me lo pagarás, que lo sepas!!
+59|Reimu: ¡¡Prepárate!!
+60|Shinki:①①
+61|Al final, con demonios o sin ellos, mientras Reimu siguiera allí, el alboroto del santuario Hakurei no se calmaría jamás. En fin.
+62|FINAL BUENO n.º 1
+63|¡¡Felicidades!!
+64|Shinki: He perdido...
+65|Marisa: No eres tan poderosa, ¿eh?
+66|Shinki: Por cierto, ¿a qué has venido a Makai?①
+67|Marisa: ¿Eh? ¿No te lo dije al principio?
+68|Shinki: ¿?
+69|Marisa: Si derroto a la diosa de Makai, yo también seré una diosa.②
+70|Shinki: ¿Eh?①
+71|Marisa: ...Bueno, en realidad no lo dije, pero...
+72|Shinki: ¡Oye!④
+73|Shinki: D-de todas formas, no serás una diosa por derrotarme.①
+74|Marisa: ¿De verdad?
+75|Shinki: De verdad de la buena.①
+76|Marisa: Bah, tampoco pensaba serlo.②
+77|Shinki: Uf...①
+78|Marisa: Solo vine a Makai a hacer turismo.②
+79|Shinki: ¿Y eso a qué viene?①
+80|Marisa: Bueno, en realidad vine a jugar.
+81|Marisa: Ya me he cansado de jugar, así que me iré pronto a casa.②
+82|Shinki: Sí, hazlo, por favor...
+83|Marisa: Hasta luego.
+84|Shinki: Uf...
+85|Marisa: Me he hecho bastante fuerte, ¿eh?
+86|Marisa: Y además aprendí varios tipos de magia al ir a Makai.
+87|Marisa: ......
+88|Marisa: ¿Y ahora adónde voy?
+89|Marisa: Hmm...
+90|Marisa: ¿Quizás al mundo de los espíritus?②
+91|Marisa: ¿Qué hago?
+92|Marisa: ...Pues en eso estaba pensando. ¿Tú qué opinas, Reimu?
+93|Reimu: ¿Me has hecho venir solo para preguntarme eso?①
+94|Marisa: Pues sí.①
+95|Reimu: ¡Si quieres ir al mundo de los espíritus, yo te mando!
+96|Marisa: ...Paso.①
+97|Reimu: De todos modos, vaya, así que vives en una casa de verdad.
+98|Reimu: Como siempre sales de cualquier rincón, pensaba que eras una especie de gusano.
+99|Marisa: ¡Oye, tú!④
+100|Reimu: Si tanto te aburres, ¿por qué no vienes a exterminar a los demonios de mi casa?
+101|Marisa: Hmm, pero son morralla, ¿no?
+102|Reimu: Es verdad, pero... ¿no te aburrías?
+103|Marisa: Sí, así que supongo que lo haré un ratito.
+104|Reimu: Gracias.②
+105|Un poco más tarde...
+106|Reimu: Parece que los demonios huyen de ti...
+107|Reimu: ¿Es que eres famosa en Makai?
+108|Marisa: Ja, ja, ja...①
+109|Reimu: Bueno, al menos es práctico.
+110|(No me creería si le dijera que vencí a la diosa de Makai...)
+111|Reimu: Marisa, por aquí también, por favor.
+112|Marisa: ¡Vale!
+113|El santuario estaba plagado de demonios, pero parece que exterminarlos acabó siendo un poco divertido. En fin...
+114|FINAL BUENO n.º 2
+115|Mima: Vaya diosa de Makai estás hecha.
+116|Shinki: Pero ¿¡tú quién eres!?①
+117|Mima: Ya te lo dije, soy la diosa del mundo humano. (Es mentira.)
+118|Shinki: Eh...①
+119|Shinki: Pero, si no recuerdo mal, ese mundo tiene unos ocho millones de dioses, ¿no?
+120|Mima: Ah, bueno...①
+121|Shinki: Entonces, ¿a qué ha venido una de los ocho millones?①
+122|Mima: ¿A desahogarme un poco, supongo?
+123|Shinki: Qué excusa tan tonta.
+124|Mima: Bueno, ya no tengo motivos para quedarme.
+125|Shinki: ¿Perdona?
+126|Mima: Pues lo dejamos aquí.
+127|Shinki: Por favor, no vuelvas nunca más...
+128|Mima: Hacía mucho que no peleaba así. Estoy agotada...
+129|Mima: Pero aun así...
+130|Mima: Si alguien tan débil puede ser una diosa, ¿podré serlo yo también?
+131|Mima: Una entre ocho millones...①
+132|Mima: Hmm...
+133|Mima: Por cierto, ¿qué hay que hacer para ser una diosa?
+134|Mima: Es más, ¿de verdad era una diosa?①
+135|Mima: Si lo era, puede que a Reimu tampoco le falte mucho.
+136|Mima: ...
+137|Mima: Bah, ser un espectro es mucho más divertido.③
+138|Mima: Aun así, hmm... Siento que se me olvida algo...
+139|Mima: Hmm, ¿qué era?
+140|Mima: En fin, de momento iré al santuario.
+141|Después de eso...
+142|Mima: Y por eso decidí parecerme más a un espectro.
+143|Reimu: ¿Qué demonios es eso?①
+144|Mima: Oh, ¿esto?①
+145|Reimu: ¿Una sábana?
+146|Mima: ¿Parezco un fantasma?
+147|Reimu: ¡Venga ya! Ahora mismo estoy muy ocupada.
+148|Mima: ¿Eh? ¿Con qué?
+149|Reimu: ¡Últimamente hay una cantidad enorme de demonios!
+150|Mima: Ah...
+151|Reimu: ¡Si tienes tanto tiempo libre, ve a exterminar unos cuantos!①
+152|Mima: Eso es, eso era lo que se me olvidaba...
+153|Reimu: ¿Eh, el qué? ¿Ayudarme?
+154|Mima: No, eso no entraba en mis planes.
+155|El santuario estaba plagado de demonios, pero parece que a Mima le vino bien, porque se divirtió peleando. En fin...
+156|FINAL BUENO n.º 3
+157|Shinki: Qué fuerte eres...①
+158|Yuuka: Oh, AHORA lo dices.
+159|Yuuka: Ya te lo dije: me sobraba el tiempo y vine a jugar.
+160|Shinki: ¿Lo dices en serio?
+161|Yuuka: Me gusta meterme con los débiles.②
+162|Shinki: (Snif, snif)
+163|Yuuka: Bueno, ya va siendo hora de volver.②
+164|Shinki: ¿De verdad? ¡Pues, por favor, cuanto antes!②
+165|Yuuka: Adiós, puede que vuelva algún día.
+166|Shinki: No, por favor, no vuelvas nunca más.
+167|Yuuka: ¡Hmmm, la magia parece maravillosa!
+168|Yuuka: ¿Podré aprender magia yo también?
+169|Yuuka: ¡Si lo consigo, seré la más poderosa con diferencia!
+170|Yuuka: ¡Decidido! ¡Voy a intentarlo!②
+171|Yuuka: Hmm...
+172|Yuuka: Pero ¿cómo se usa la magia?
+173|Yuuka: ¿Así?
+174|Yuuka: Hmm.
+175|Yuuka: Practicar aquí podría ser peligroso, debería ir a un sitio más amplio.
+176|Poco después...
+177|Yuuka: Este sitio será perfecto.
+178|Yuuka: ¡Hiii-ya!...
+179|Yuuka: ¡¡Teryaa!!...
+180|Yuuka: No sé, creo que no es así...
+181|Yuuka: ¡¡Amamika-Muimui-Torte-De-Pui!!
+182|Yuuka: Pues al final no entiendo cómo se usa...
+183|Yuuka: ......
+184|Yuuka: Ahora que lo pienso, si no recuerdo mal, por aquí cerca...
+185|Yuuka: ¡Ah, ahí está!②
+186|Yuuka: Si mal no recuerdo, esa chica es maga.②
+187|Yuuka: ¡Le robaré el truco de la magia!
+188|Yuuka: ¡Si la sigo así, en secreto, seguro que aprendo a usar la magia!②
+189|Yuuka: Hasta me he vestido de maga.
+190|Yuuka: Aunque la gente normal no puede verme.②
+191|Yuuka: Espero que la use pronto.②
+192|Marisa: ......①
+193|Marisa: No sé por qué, tengo la desagradable sensación de que me observan...①①
+194|Para Yuuka, el poder lo es todo. Empezó a estudiar magia y se volvió aún más problemática. En fin...
+195|FINAL BUENO n.º 4
+196|Shinki: Ju, ju, ju... ¿Pensabas vencerme con tan poco poder?
+197|Reimu: ¡M-maldita sea!①
+198|Shinki: Aún te queda mucho por aprender. ¡¡No vuelvas!!
+199|Reimu: Aah, con lo que es mi santuario,① y hay tantos demonios...①①
+200|Reimu: Algún día tendré que volver a Makai.①①
+201|Reimu: Uf.
+202|Reimu: Pero claro...
+203|Reimu: Entrenar es un verdadero fastidio...
+204|Reimu: ...Hmmmm.
+205|Reimu: Bah, qué más da, volvamos a Makai.
+206|Y así, sin haber entrenado lo suficiente, partió de nuevo hacia Makai.
+207|FINAL MALO n.º 1
+208|¡Intenta terminar el juego
+209|sin usar continuaciones!
+210|Marisa: Ugh...①
+211|Marisa: Ugh, qué asco...①
+212|Marisa: Pero bueno, no pienso volver a Makai.②
+213|Marisa: Es que no quiero pelear con ella... ¿Y si nos lleváramos bien?②②
+214|Marisa: ¡Ja, como si eso fuera posible!④④④
+215|Marisa: ¡Hay que entrenar, entrenar! ¡Perder contra ella es imperdonable!
+216|Marisa: ¡Vamos, Reimu! ¡¡A entrenar!!
+217|Reimu: Oye, ¿y yo por qué?①
+218|Marisa: ¡Deja de quejarte y ven conmigo!④
+219|Reimu: Pero si sabes que odio entrenar...①①
+220|Marisa: ¡Calla, calla! ¡¡Entrenaremos hasta que pueda vencerla!!
+221|Reimu: ¿Vencer a quién?
+222|Y así, de alguna manera, obligó a Reimu a entrenar con ella.
+223|FINAL MALO n.º 2
+224|Mima: ......
+225|Mima: Aah, he perdido...
+226|Mima: Parece que hasta a mí me queda mucho por aprender...
+227|Mima: Bueno, mi rival era una DIOSA, ¿no?①① Hmm.
+228|Mima: En fin, da igual.①
+229|(¿De verdad da igual?)
+230|Mima: De momento, iré a molestar a Reimu.②
+231|Reimu: ¿A qué has venido esta vez?①①
+232|Mima: Me aburría y pensé que destrozar tu santuario me entretendría.
+233|Reimu: ¿Qué tonterías dices en plena noche?①① Lárgate ya.
+234|Mima: Te digo que me aburro.②
+235|Reimu: ¿Pero qué dices?①
+236|Hasta que Shinki no fuera vencida, Mima no quedaría satisfecha (o eso se supone).
+237|FINAL MALO n.º 3
+238|Yuuka: Vaya...①①
+239|Yuuka: ¿Eh?
+240|Yuuka: ¿Cómo he podido perder...?
+241|Yuuka: Hmm, ya veo.
+242|Yuuka: Hoy había cansancio. Será eso.
+243|Yuuka: Hablo de ti, claro. (¿Con quién habla?①①)
+244|Yuuka: Quizás la visite otro día...
+245|Yuuka: Y tú, elígeme cuando te encuentres mejor.③ (En serio, ¿con quién hablas?①①)
+246|Yuuka: Aah...
+247|En cualquier caso, partió de nuevo hacia Makai sin ningún objetivo concreto.①
+248|FINAL MALO n.º 4
+249|Reimu: Bueno, si ya has barrido por allí, ¡limpia también por aquí!②
+250|Alice: (Snif, snif)①
+251|Reimu: ¿Eso es todo lo que tienes que decir?
+252|Alice: ¿Por qué tengo que hacer algo así?①
+253|Reimu: ¿Qué, te quejas, con lo débil que eres?
+254|Alice: Lo siento.①
+255|Reimu: Como castigo por armar jaleo en este mundo, trabajarás para mí una temporada.②
+256|Al final, ni siquiera las magas de Makai fueron rival para Reimu.
+257|FINAL EXTRA n.º 1
+258|Marisa: Me llevo este libro, ¿vale?②
+259|Alice: ¡Oye! ¡Bájame de aquí!①
+260|Marisa: Te vendrá bien para reflexionar sobre lo que has hecho.②
+261|Alice: ¿Cómo que «me vendrá bien»?④
+262|Alice: ¿Hasta cuándo me vas a tener aquí colgada?①
+263|Marisa: Hasta que aprenda toda la magia del libro.
+264|Alice: ¡Te digo que esta magia es imposible para los humanos!①
+265|Marisa: Pues entonces te quedarás ahí para siempre.③
+266|Alice: ¡Eeeh!①
+267|Al final, ¿consiguió Marisa aprender la magia definitiva?
+268|FINAL EXTRA n.º 2
+269|Alice: ¿Qué tal sabe?
+270|Mima: Se dice: «¿Qué le parece, mi señora?», ¿no?
+271|Alice: ¿Qué le parece, mi señora?②
+272|Mima: No está lo bastante bueno.
+273|Mima: ¿Seguimos?
+274|Alice: ¡Buaaa!①
+275|Mima: Como Shinki, la diosa de Makai, tenía una sirvienta, yo también quería una.
+276|Alice: (Snif, snif) No debí enfrentarme a ella...①
+277|Mima: En fin, prepárame más de este licor.
+278|Y entonces Mima se planteó en serio convertirse en diosa. Hmm.
+279|FINAL EXTRA n.º 3
+280|Yuuka: Ju, ju, ju, esta vez seguiremos a esta chica.②
+281|Yuuka: Y luego le quitaremos su magia.②
+282|Alice: Después de aquello pude volver a Makai sana y salva, pero...
+283|Alice: No sé por qué, tengo la desagradable sensación de que me observan...①
+284|Yuuka: Ju, ju, ju...②
+285|Alice: (Brrr①)
+286|Alice: ¿Habré cogido un resfriado?① Tengo escalofríos.①①
+287|Ni siquiera Alice usaba la magia definitiva todos los días...
+288|FINAL EXTRA n.º 4

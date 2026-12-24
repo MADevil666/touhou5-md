@@ -1,0 +1,22 @@
+# niveau|texte|anglais|francais|espagnol|portugais|japonais   (~ = coupure de ligne possible ; / = coupure imposee) ; N niveau, M musique du niveau, B musique du boss (ST0x.STD d'origine)
+1|N|The Elements of Creation/~ Materialization|Les éléments de la création/~ Materialization|Los elementos de la creación/~ Materialization|Os elementos da criação/~ Materialization|万物神気　～ Materialization
+1|M|Dream Express|=|=|=|Dream Express
+1|B|Magic Square|=|=|=|魔法陣　～ Magic Square
+2|N|Magical Space ~ Border Space|Espace magique/~ Border Space|Espacio mágico/~ Border Space|Espaço mágico ~ Border Space|魔空間　～ Border Space
+2|M|Dimension of Reverie|=|=|=|夢想時空
+2|B|Spiritual Heaven|=|=|=|霊天　～ Spiritual Heaven
+3|N|Makai ~ Devil's World|=|=|=|魔界　～ Devil's World
+3|M|Romantic Children|=|=|=|Romantic Children
+3|B|Plastic Mind|=|=|=|プラスチックマインド
+4|N|In the Frozen World/~ Ice Dream|Dans le monde gelé/~ Ice Dream|En el mundo helado/~ Ice Dream|No mundo congelado/~ Ice Dream|凍てつく世界で　～ Ice Dream
+4|M|Maple Wise|=|=|=|メイプルワイズ
+4|B|Forbidden Magic|=|=|=|禁断の魔法　～ Forbidden Magic
+5|N|The Last Judgement/~ Judgement Day|Le Jugement dernier/~ Judgement Day|El Juicio Final/~ Judgement Day|O Juízo Final/~ Judgement Day|最後の審判　～ Judgement Day
+5|M|The Last Judgement|=|=|=|the Last Judgement
+5|B|Doll of Misery|=|=|=|悲しき人形　～ Doll of Misery
+6|N|Holy War ~ Dream Battle|Guerre sainte/~ Dream Battle|Guerra santa ~ Dream Battle|Guerra santa ~ Dream Battle|神戦　～ Dream Battle
+6|M|World's End|=|=|=|世界の果て　～ World's End
+6|B|Legendary Illusion/~ Infinite Being|=|=|=|神話幻想　～ Infinite Being
+7|N|Open the Door/of a Picture Book/~ Open Sesame|Ouvre la porte/du livre d'images/~ Open Sesame|Abre la puerta/del libro ilustrado/~ Open Sesame|Abra a porta/do livro ilustrado/~ Open Sesame|絵本のとびら開いて　～ Open Sesame
+7|M|Alice in Wonderland|=|=|=|不思議の国のアリス
+7|B|The Grimoire of Alice|=|=|=|the Grimoire of Alice

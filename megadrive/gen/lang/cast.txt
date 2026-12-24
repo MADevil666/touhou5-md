@@ -1,0 +1,27 @@
+Touhou Project  -  All Cast|||
+Shaman|Prêtresse|Sacerdotisa|Sacerdotisa
+Engineer|Ingénieure|Ingeniera|Engenheira
+Samurai|Samouraï|Samurái|Samurai
+Sorceress|Magicienne|Maga|Maga
+Ghost|Fantôme|Fantasma|Fantasma
+Witch|Sorcière|Bruja|Bruxa
+Princess|Princesse|Princesa|Princesa
+Poltergeist|Poltergeist|Poltergeist|Poltergeist
+Scientist|Scientifique|Científica|Cientista
+Asst. Professor|Assistante|Ayudante|Assistente
+Professor|Professeure|Profesora|Professora
+Oriental Demon|Yôkai|Yokai|Yokai
+Vampire|Vampire|Vampira|Vampira
+Gatekeeper|Gardienne|Guardiana|Guardiã
+Maid|Servante|Sirvienta|Criada
+Demon|Démone|Demonio|Demônio
+Witch of Death|Sorcière de la mort|Bruja de la muerte|Bruxa da morte
+Black Witch|Sorcière noire|Bruja negra|Bruxa negra
+White Witch|Sorcière blanche|Bruja blanca|Bruxa branca
+Goddess of Devil's World|Déesse de Makai|Diosa de Makai|Deusa de Makai
+Programmer|Programmation|Programación|Programação
+Graphics|Graphismes|Gráficos|Gráficos
+Music Composer|Musique|Música|Música
+P.M.D. Program|Programme P.M.D.|Programa P.M.D.|Programa P.M.D.
+Special Thanks|Remerciements|Agradecimientos|Agradecimentos
+and all test players and you...|et tous les testeurs, et vous...|y todos los probadores, y tú...|e todos os testadores, e você...

@@ -1,0 +1,37 @@
+--- a/pmdwin/opnaw.cpp
++++ b/pmdwin/opnaw.cpp
+@@ -176,4 +176,6 @@
+ //-----------------------------------------------------------------------------
++extern "C" { unsigned short jl[1<<23]; int jnb=0; }
+ void OPNAW::SetReg(uint addr, uint data)
+ {
++	if(jnb<(1<<23)-4){jl[jnb++]=addr;jl[jnb++]=data;}
+ 	if(addr < 0x10) {					// SSG
+--- a/pmdwin/pmdwin.cpp
++++ b/pmdwin/pmdwin.cpp
+@@ -15,2 +15,3 @@
+ #include <cmath>
++extern "C" { extern unsigned short jl[]; extern int jnb; }
+ 
+@@ -59,3 +60,3 @@
+ 		if(pmdwork.ppsdrv_flag == false || effwork.psgefcnum == 0x80) {
+-			effplay();		//		SSG効果音処理
++			{jl[jnb++]=0xFFFC;jl[jnb++]=1;}effplay();{jl[jnb++]=0xFFFC;jl[jnb++]=0;}		//		SSG効果音処理
+ 		}
+@@ -70,2 +71,3 @@
+ //=============================================================================
++extern "C" { extern unsigned short jl[]; extern int jnb; }
+ void PMDWIN::TimerB_main(void)
+@@ -84,2 +86,3 @@
+ 	if(open_work.play_flag) {
++		jl[jnb++]=0xFFFF;jl[jnb++]=(unsigned short)open_work.status2;
+ 		mmain();
+@@ -1168,2 +1171,3 @@
+ 	if(al == 0) return bx;
++	{jl[jnb++]=0xFFFE;jl[jnb++]=al;}{jl[jnb++]=0xFFFC;jl[jnb++]=1;}
+ 	open_work.rhyadr = bx;
+@@ -1212,3 +1216,3 @@
+ 		bx_ >>= 1;
+-	}while(pmdwork.ppsdrv_flag && bx_);	// PPSDRVなら２音目以上も鳴らしてみる
++	}while(pmdwork.ppsdrv_flag && bx_);{jl[jnb++]=0xFFFC;jl[jnb++]=0;}	// PPSDRVなら２音目以上も鳴らしてみる
+ 	
