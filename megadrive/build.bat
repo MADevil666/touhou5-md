@@ -13,6 +13,7 @@ python gen\bombs.py || exit /b 1
 python gen\title.py || exit /b 1
 python gen\hi.py
 python gen\shots.py || exit /b 1
+python gen\demos.py || exit /b 1
 python gen\music.py || exit /b 1
 :build
 "%GDK%/bin/make.exe" -f "%GDK%/makefile.gen" -j8 release

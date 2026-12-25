@@ -1,7 +1,7 @@
 1|Reimu: Tu aboyais plus fort que tu ne mords !
 2|Shinki: Comment peux-tu être aussi forte ?①
 3|Reimu: C'est normal, tout à fait normal.②
-4|Shinki: Au fait, qu'es-tu venue faire à Makai, déjà ?
+4|Shinki: Au fait, qu'es-tu venue faire au Makai, déjà ?
 5|Reimu: Je n'arrête pas de le dire ! Il y a trop de démons qui viennent chez les humains, ces temps-ci !
 6|Reimu: Tu es la déesse de leur monde, alors fais quelque chose !!
 7|Shinki: Je n'ai pas le choix. Par respect pour ta force, je vais m'en occuper...
@@ -41,7 +41,7 @@
 41|Reimu: ...
 42|Reimu: Et toi, qu'est-ce que tu fais ici ?①
 43|Shinki: Désolée, ils ne m'écoutent pas.①
-44|Shinki: En fait, les habitants de Makai ont découvert le monde des humains et ils ont obtenu
+44|Shinki: En fait, les habitants du Makai ont découvert le monde des humains et ils ont obtenu
 45|le pouvoir de percer la barrière.①
 46|Shinki: Ils viennent donc ici sans me demander mon avis.①
 47|Reimu: Ce qui veut dire...
@@ -63,10 +63,10 @@
 63|Félicitations !!
 64|Shinki: J'ai perdu...
 65|Marisa: Tu n'es pas si puissante que ça, hein ?
-66|Shinki: Au fait, qu'est-ce que tu es venue faire à Makai ?①
+66|Shinki: Au fait, qu'est-ce que tu es venue faire au Makai ?①
 67|Marisa: Hein ? Je ne te l'ai pas dit au début ?
 68|Shinki: ?
-69|Marisa: Si je bats la déesse de Makai, je deviens une déesse à mon tour.②
+69|Marisa: Si je bats la déesse du Makai, je deviens une déesse à mon tour.②
 70|Shinki: Quoi ?①
 71|Marisa: ...Bon, je n'ai jamais dit ça, mais...
 72|Shinki: Eh !④
@@ -75,7 +75,7 @@
 75|Shinki: Vraiment, vraiment.①
 76|Marisa: Bah, je n'en avais pas l'intention.②
 77|Shinki: Ouf...①
-78|Marisa: Je suis juste venue faire du tourisme à Makai.②
+78|Marisa: Je suis juste venue faire du tourisme au Makai.②
 79|Shinki: C'est quoi, cette raison ?①
 80|Marisa: Enfin, je suis venue m'amuser, quoi.
 81|Marisa: Bon, je me suis assez amusée, je vais bientôt rentrer.②
@@ -83,7 +83,7 @@
 83|Marisa: Salut.
 84|Shinki: Ouf...
 85|Marisa: Je suis devenue drôlement forte, hein.
-86|Marisa: En plus, j'ai appris plein de magies en allant à Makai.
+86|Marisa: En plus, j'ai appris plein de magies en allant au Makai.
 87|Marisa: ......
 88|Marisa: Et maintenant, où est-ce que je vais aller ?
 89|Marisa: Hmm...
@@ -104,15 +104,15 @@
 104|Reimu: Merci.②
 105|Un peu plus tard...
 106|Reimu: On dirait que les démons s'enfuient en te voyant...
-107|Reimu: Tu es célèbre à Makai, ou quoi ?
+107|Reimu: Tu es célèbre au Makai, ou quoi ?
 108|Marisa: Ha ha ha...①
 109|Reimu: Bon, au moins, c'est pratique.
-110|(Si je lui disais que j'ai battu la déesse de Makai, elle ne me croirait pas...)
+110|(Si je lui disais que j'ai battu la déesse du Makai, elle ne me croirait pas...)
 111|Reimu: Marisa, par ici aussi, s'il te plaît.
 112|Marisa: D'accord !
 113|Finalement, le sanctuaire grouillait de démons, mais la chasse aux démons s'est révélée plutôt amusante. Et voilà...
 114|BONNE FIN n°2
-115|Mima: Tu parles d'une déesse de Makai.
+115|Mima: Tu parles d'une déesse du Makai.
 116|Shinki: Mais qui es-tu, à la fin ?!①
 117|Mima: Je te l'ai dit, je suis la déesse du monde des humains. (C'est un mensonge.)
 118|Shinki: Euh...①
@@ -197,19 +197,19 @@
 197|Reimu: Z-zut !①
 198|Shinki: Tu as encore du chemin à faire. Ne reviens pas !!
 199|Reimu: Aah, c'est pourtant mon sanctuaire,① et il y a tant de démons ici...①①
-200|Reimu: Il faudra bien que je retourne à Makai un jour.①①
+200|Reimu: Il faudra bien que je retourne au Makai un jour.①①
 201|Reimu: Pff.
 202|Reimu: Mais quand même...
 203|Reimu: S'entraîner, c'est vraiment pénible...
 204|Reimu: ...Hmmmm.
-205|Reimu: Bah, tant pis, retournons à Makai.
-206|Et c'est ainsi que, sans s'être assez entraînée, elle repartit pour Makai.
+205|Reimu: Bah, tant pis, retournons au Makai.
+206|Et c'est ainsi que, sans s'être assez entraînée, elle repartit pour le Makai.
 207|MAUVAISE FIN n°1
 208|Essayez de finir le jeu
 209|sans utiliser de continue !
 210|Marisa: Argh...①
 211|Marisa: Argh, c'est nul...①
-212|Marisa: Mais bon, je ne retournerai pas à Makai.②
+212|Marisa: Mais bon, je ne retournerai pas au Makai.②
 213|Marisa: Je ne veux pas me battre avec elle... Alors, si on s'entendait bien ?②②
 214|Marisa: Tu parles, comme si c'était possible !④④④
 215|Marisa: Il faut s'entraîner, s'entraîner ! Perdre contre elle, c'est impardonnable !
@@ -244,7 +244,7 @@
 244|Yuuka: J'irai peut-être la revoir un autre jour...
 245|Yuuka: Et toi, choisis-moi quand tu iras mieux.③ (Sérieusement, à qui parles-tu ?①①)
 246|Yuuka: Aah...
-247|Quoi qu'il en soit, elle repartit pour Makai, sans aucun but précis.①
+247|Quoi qu'il en soit, elle repartit pour le Makai, sans aucun but précis.①
 248|MAUVAISE FIN n°4
 249|Reimu: Bon, si tu as fini de balayer là-bas, nettoie aussi par ici !②
 250|Alice: (Snif, snif)①
@@ -253,7 +253,7 @@
 253|Reimu: Quoi, tu te plains, toi qui es si faible ?
 254|Alice: Pardon.①
 255|Reimu: Pour te punir d'avoir semé la pagaille dans ce monde, tu vas travailler pour moi un moment.②
-256|Finalement, même les magiciennes de Makai n'étaient pas de taille face à Reimu.
+256|Finalement, même les magiciennes du Makai n'étaient pas de taille face à Reimu.
 257|FIN EXTRA n°1
 258|Marisa: Je prends ce livre, d'accord ?②
 259|Alice: Eh ! Fais-moi descendre !①
@@ -272,14 +272,14 @@
 272|Mima: Ce n'est pas assez bon.
 273|Mima: On continue ?
 274|Alice: Ouiiin !①
-275|Mima: Comme Shinki, la déesse de Makai, avait une servante, j'en voulais une aussi.
+275|Mima: Comme Shinki, la déesse du Makai, avait une servante, j'en voulais une aussi.
 276|Alice: (Snif, snif) Je n'aurais jamais dû l'affronter...①
 277|Mima: Bref, prépare-moi encore de cet alcool.
 278|Et Mima se mit alors à songer sérieusement à devenir une déesse. Hmm.
 279|FIN EXTRA n°3
 280|Yuuka: Hm hm hm, cette fois, suivons cette fille partout.②
 281|Yuuka: Et ensuite, volons-lui sa magie.②
-282|Alice: Après cela, j'ai pu rentrer à Makai sans encombre, mais...
+282|Alice: Après cela, j'ai pu rentrer au Makai sans encombre, mais...
 283|Alice: J'ai la désagréable impression qu'on m'observe...①
 284|Yuuka: Hm hm hm...②
 285|Alice: (Brrr①)

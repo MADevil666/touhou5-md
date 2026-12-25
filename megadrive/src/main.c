@@ -2119,6 +2119,7 @@ static void hud(void) {                         // une ligne par image au plus :
     case 9: if (hudNew(9, points - points0)) digits(points - points0, 5, 34, 17, FALSE); break;
     }
 }
+static u8 demoN;                                // demo en cours, 0 = vraie partie
 #include "overlay.h"
 // Dialogues : page du niveau en cours dans la langue choisie
 static const Page* dlgPage(u16 k) { return lang ? lang_dlg[lang - 1][stageN][k] : st0->dialogs[k]; }
@@ -2305,15 +2306,24 @@ static bool gameOver(void) {
     seForce(SE_ITEM); if (!slowOn && hiInsert("CONTINUE", stageN + 1) < PLACES) { hiSave(); lastV = vtimer; } contN++; res.best = max(res.best, score); score = contN; lives = LIVES0; bombs = BOMBS0; power = 1; dream = 1; over = 0; respawn(); clearT = 0; inv = 152; slotReset();
     DMA_queueDma(DMA_CRAM, old, 0, 64, 2); endFrame(); joyOld = joy; lastV = vtimer; return TRUE;
 }
+// Demos de TH05 : les touches enregistrees par ZUN sont rejouees (gen/demos.py). Un bouton rend la main ; la croix ne fait rien, comme dans l'original.
+#include "demo_data.h"
+static const u8* demoP; static u16 demoC;
+static bool demoStep(void) {                    // vrai si la demo s'arrete ; sinon remplace la manette
+    if (joy & (BUTTON_A | BUTTON_B | BUTTON_C | BUTTON_START)) return TRUE;
+    if (!demoC) { if (!*demoP) return TRUE; demoC = *demoP; demoP += 2; } demoC--; u8 k = demoP[-1];
+    joy = (k & 1 ? BUTTON_UP : 0) | (k & 2 ? BUTTON_DOWN : 0) | (k & 4 ? BUTTON_LEFT : 0) | (k & 8 ? BUTTON_RIGHT : 0) | (k & 16 ? BTN_BOMB : 0) | (k & 32 ? BTN_SHOT : 0) | (k & 64 ? BTN_SLOW : 0); return FALSE;
+}
 static bool playStage(u16 n) {                  // vrai si le niveau est termine
     const StageRun* R = &runs[n]; points0 = points; graze0 = graze;
     memset(en, 0, sizeof en); memset(items, 0, sizeof items); memset(booms, 0, sizeof booms); memset(gath, 0, sizeof gath); fogClear(); decN = 0; memset(circ, 0, sizeof circ); memset(hits, 0, sizeof hits); memset(spk, 0, sizeof spk); gatherInit(); nShots = 0;
     stageT = 0; bombT = 0; others = 20; bossPhase = 0; paused = 0; over = 0; u16 endT = 0, state = 0, deadT = 0; gatherR = 0;
     missT = lockT = 0; clearT = pull = 0; dropN = random() & 15; popF = 0; memset(pn, 0, sizeof pn); kills = 0; flash = 0; las.on = lasFz = 0; bo.kind = B_NONE; bo.dying = 0; testJump = 0; seCur = seF = 0; memset(tr, 0, sizeof tr); shield = 0; memset(pup, 0, sizeof pup); pellet = KIND(SMALL, PALE); dlgBase = 0; memset(rib, 0, sizeof rib); memset(ball, 0, sizeof ball); memset(sw, 0, sizeof sw);
-    ctx.count = ny = 0; ctx.overwritten = 0; dbg[5] = 0; resetPlayer(); hard(); ovBlack(); loadStage(n); ovLoad(); for (u16 i = 0; i < 3; i++) jLoad(stage_titles[lang][n][i]); ovMode = OV_IN; ovF = 0; dimmed = FALSE; slowMo = shake = 0; VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); shotPhase = 0; slotReset(); VDP_loadTileData(fix_tiles, 1998, sizeof fix_tiles / 32, DMA);
+    ctx.count = ny = 0; ctx.overwritten = 0; dbg[5] = 0; resetPlayer(); hard(); ovBlack(); loadStage(n); ovLoad(); if (!demoN) for (u16 i = 0; i < 3; i++) jLoad(stage_titles[lang][n][i]); ovMode = OV_IN; ovF = 0; dimmed = FALSE; slowMo = shake = 0; VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); shotPhase = 0; slotReset(); VDP_loadTileData(fix_tiles, 1998, sizeof fix_tiles / 32, DMA);
     VDP_loadTileData(chr_tiles + chr * 160, T_SHOT, 20, DMA); VDP_loadTileData(hit_tiles + chr * 64, T_HIT, 8, DMA); VDP_loadTileData(dir_tiles, T_DIR, 36, DMA); exSet = FALSE;
-    wave = st0->waves; mPlay(R->mus); endFrame(); joyOld = joy; lastV = vtimer;      // endFrame : applique les defilements laisses par les menus
+    wave = st0->waves; if (!demoN) mPlay(R->mus); endFrame(); joyOld = joy; lastV = vtimer;      // endFrame : applique les defilements laisses par les menus
     while (TRUE) {
+        if (demoN && demoStep()) return FALSE;
         u16 pr = joy & ~joyOld;
         if ((pr & BUTTON_START) && over != 1) { hard(); paused ^= 1; if (paused) { XGM2_pause(); for (u16 c = SOUND_PCM_CH1; c <= SOUND_PCM_CH3; c++) XGM2_stopPCM(c); } else XGM2_resume(); }
         if (paused) { endFrame(); continue; }
@@ -2359,8 +2369,8 @@ static bool playStage(u16 n) {                  // vrai si le niveau est termine
         }
         overlay();
         if (!recNew && score > hiTop) { recNew = 1; popup("HiScore Entry!!", 0); }
-        res.frames++; res.stage[n] = score; dbg[4] = stageT; dbg[7] = (bo.kind << 8) | bossPhase; dbg[6] = bo.hp; seUpdate(); SYS_disableInts(); hud(); if (slowOn && !(stageT & 1) && NBUL >= 42 + rank * 8) { cadence += 65536; res.slow++; } SYS_enableInts(); flush(TRUE); endPlay();      // Slow Mode : une image sur deux dure un balayage de plus, compte comme ralentissement
-        if (over == 1 && ++deadT == 8) { deadT = 0; if (!gameOver()) return FALSE; }
+        res.frames++; res.stage[n] = score; dbg[4] = stageT; dbg[7] = (bo.kind << 8) | bossPhase; dbg[6] = bo.hp; seUpdate(); SYS_disableInts(); hud(); if (slowOn && !(stageT & 1) && NBUL >= 28 + rank * 5) { cadence += 65536; res.slow++; } SYS_enableInts(); flush(TRUE); endPlay();      // Slow Mode : seuil de TH05 (42 + 8 par rang) ramene aux deux tiers, comme nos salves allegees ; une image sur deux dure un balayage de plus, compte comme ralentissement
+        if (over == 1 && ++deadT == 8) { deadT = 0; if (demoN || !gameOver()) return FALSE; }
     }
 }
 #pragma GCC push_options
@@ -2373,6 +2383,13 @@ static bool playStage(u16 n) {                  // vrai si le niveau est termine
 #pragma GCC pop_options
 #pragma GCC push_options
 #pragma GCC optimize("Os")      // ecrans hors combat : en taille, la ROM est pleine
+volatile u16 demoNum; volatile u16 dSeed[4] = {318, 318, 318, 318};      // hasard de depart de chaque demo
+static void playDemo(void) {                    // regles de TH05 : Lunatic, rang interne 40, pleine puissance, 3 vies ; la musique du titre continue
+    static const u8 S[4] = {3, 1, 2, 4}; u16 d = demoNum & 3, r0 = optRank; demoNum = d + 1; chr = d; startStage = S[d]; optRank = rank = R_LUNATIC;
+    memset(&res, 0, sizeof res); contN = 0; hiTop = hi[R_LUNATIC][chr][0].score; maxB = 240; recNew = 1; ex6 = TRUE; slowOn = optSlow; lives = LIVES0; bombs = BOMBS0; graze = 0; score = 0; dream = 1; points = 0; pfItems = 0; overflow = 0; playperf = 40; power = POWER_MAX;
+    hudRank(); demoN = d + 1; demoP = demo_rec[d]; demoC = 0; frame = 0; joy = joyOld = 0; setRandomSeed(dSeed[d]);
+    playStage(startStage); blackOut(); demoN = 0; over = 0; optRank = r0; startStage = 0; joyOld = joy = 0xFFFF;
+}
 #include "title.h"
 #pragma GCC pop_options
 static void game(void) {

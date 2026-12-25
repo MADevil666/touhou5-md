@@ -12,7 +12,7 @@ static void glyphShade(const u32* s, u32* d, u32 col) {          // pixels plein
 }
 static bool dans(const char* s, char c) { while (*s) if (*s++ == c) return TRUE; return FALSE; }
 static u16 ovAdd(const u32* t) { u16 k = ovTile(ovN++); VDP_loadTileData(t, k, 1, CPU); return 0x8000 | k; }
-static const char* ovStage(void) { static char num[8] = "STAGE 1"; num[6] = '1' + stageN; return stageN == 5 ? "FINAL STAGE" : stageN == EXTRA ? "EXTRA STAGE" : num; }
+static const char* ovStage(void) { static char num[8] = "STAGE 1"; num[6] = '1' + stageN; return demoN ? "DEMO PLAY" : stageN == 5 ? "FINAL STAGE" : stageN == EXTRA ? "EXTRA STAGE" : num; }
 static void ovLoad(void) {                      // acces direct : apres hard()
     TileSet* ts = fontGet(); const u32* p = (const u32*)ts->tiles; u32 t[8]; ovN = 0; const Accent* a = lang_acc[lang];
     memset(fontT, 0, sizeof fontT); memset(ovY, 0, sizeof ovY);
@@ -39,7 +39,7 @@ static void NO_INLINE text(const char* s, s16 x, u16 y) {  // les espaces ne tou
 }
 static void textY(const char* s, u16 y) { u16* m = MAPROW0 + (y + 1) * 32 + ((28 - strlen(s)) >> 1); for (; *s; s++, m++) if (*s != ' ') *m = ovY[*s - 32]; }
 // ------------------------------------------------------------------ fondu : la meme case dans tout le plan A, un motif toutes les 8 images
-enum { OV_NONE, OV_IN, OV_TITLE, OV_BOSS, OV_OUT, OV_BLACK };
+enum { OV_NONE, OV_IN, OV_TITLE, OV_BOSS, OV_OUT, OV_BLACK, OV_DEMO };
 static u8 ovMode; static u16 ovF;
 static void ovFill(void) { u32 v = ((u32)ovFade << 16) | ovFade; u32* m = (u32*)(MAPROW0 + 32); for (u16 y = 0; y < 28; y++, m += 2) { *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; } }
 static void ovPut(const u32* t, u16 tile, u16 n) { DMA_queueDma(DMA_VRAM, (void*)t, (tile & 0x7FF) * 32, n * 16, 2); }
@@ -73,12 +73,13 @@ static void ovTitles(bool boss) {
 }
 static void overlay(void) {                     // une fois par image, apres les boulettes
     switch (ovMode) {
-    case OV_IN:   if (ovF >= 72) { ovMode = OV_TITLE; ovF = 0; ovTitles(FALSE); return; }
+    case OV_IN:   if (ovF >= 72) { ovF = 0; if (demoN) { ovMode = OV_DEMO; return; } ovMode = OV_TITLE; ovTitles(FALSE); return; }
                   if (ovF < 16 ? !ovF : !(ovF & 7)) ovPut(ov_fade[ovF < 16 ? 7 : 8 - (ovF >> 3)], ovFade, 1); ovFill(); ovF++; break;
     case OV_TITLE: ovTitles(FALSE); break;
     case OV_BOSS: ovTitles(TRUE); break;
     case OV_OUT:  ovF++; if (ovF >= 72) ovMode = OV_BLACK; if (ovF >= 8) { if (!(ovF & 7)) ovPut(ov_fade[min(7, (ovF >> 3) - 1)], ovFade, 1); ovFill(); } break;
     case OV_BLACK: ovFill(); break;
+    case OV_DEMO: if (++ovF & 48) textY(ovStage(), 13); break;      // jaune, clignotant, pendant toute la demo
     }
 }
 // ------------------------------------------------------------------ bonus : tout est assombri a 60 %, sauf le texte (PaletteTone 60)

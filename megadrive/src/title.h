@@ -62,13 +62,14 @@ static void label(u16 slot, u16 id, u16 st1) {  // st1 : 0 normal, 1 choisi, 2 v
 }
 static void lSpr(u16 slot, s16 x, s16 y) { eSpr(x, y, SZ(4, 2), 0x8000 | TA(3, T_LAB + slot * 12)); eSpr(x + 32, y, SZ(2, 2), 0x8000 | TA(3, T_LAB + slot * 12 + 8)); }
 static void desc(const char* s) { VDP_clearTileMapRect(BG_A, 0, 27, 40, 1); jReset(T_CUR + 8, 0); eText(BG_A, s, 3, 39 - tlen(s), 27); }
+static bool tKeep;                              // retour d'une demo : la musique du titre ne s'est pas arretee
 static void tStart(bool anim) {                 // fond uni, la sphere roule jusqu'a sa place, puis l'image apparait en fondu
-    XGM2_stop(); endScreen(FALSE); castFont(); sp = vdpSpriteCache; spi = 0; tSprites(); memcpy(ePal, ti_pal, 128); tCur = NULL; seCur = seF = 0;
+    if (!tKeep) XGM2_stop(); endScreen(FALSE); castFont(); sp = vdpSpriteCache; spi = 0; tSprites(); memcpy(ePal, ti_pal, 128); tCur = NULL; seCur = seF = 0;
     VDP_loadTileData(cur_tiles, T_CUR, 8, DMA); DMA_doVRamFill(T_PIC * 32, 1120 * 32, 0x11, 1); VDP_waitDMACompletion(); VDP_setAutoInc(2);
     for (u16 y = 0; y < 28; y++) VDP_fillTileMapRectInc(BG_B, 0x8000 | (T_PIC + y * 40), 0, y, 40, 1);
     VDP_setHilightShadow(TRUE); lastV = vtimer; joyOld = joy = 0xFFFF; ePal[0] = 0;      // cases sans priorite : luminosite de moitie ; sprites 14 et 15 de la palette 3 interdits
     if (anim) for (u16 k = 0; k < 8; k++) { u16 v = vtimer; tShow(ti_roll + k * 360, 19, 28, 0); tCur = ti_roll + k * 360; eTone(7 - k, E_BLACK); while ((u16)(vtimer - v) < 8) endFrame(); if (joy & ~joyOld & BTN_OK) break; }
-    eTone(0, 0); mPlay(mus_title); if (anim) eWait(8); tShow(ti_map, 0, 28, anim); joyOld = joy;
+    eTone(0, 0); if (!tKeep) mPlay(mus_title); tKeep = FALSE; if (anim) eWait(8); tShow(ti_map, 0, 28, anim); joyOld = joy;
 }
 static u16 mPitch = 2867;                      // interligne, 1/256 px
 static u16 menu(const u8* row, u16 n, u16 cur, s16 y0, s16 xs) {        // dessine les lignes et le curseur : row = libelle, valeur (0xFF : aucune)
@@ -108,10 +109,13 @@ static void musicRoom(void);
 static bool exOpen(u16 c) { return cleared[R_EASY][c] | cleared[R_NORMAL][c] | cleared[R_HARD][c] | cleared[R_LUNATIC][c] | cleared[4][c]; }      // Extra : jeu fini sans continue par ce personnage, a n'importe quel rang, comme TH05
 static bool exAny(void) { return exOpen(0) || exOpen(1) || exOpen(2) || exOpen(3); }
 static bool title(void) {                       // vrai : une partie commence (startStage choisi)
-    static const u8 row[10] = {L_START, 0xFF, L_EXTRA, 0xFF, L_HISCORE, 0xFF, L_MUSICROOM, 0xFF, L_OPTION, 0xFF}; static u16 cur; u16 old = 0xFF; dbg[7] = 0xA100;
+    static const u8 row[10] = {L_START, 0xFF, L_EXTRA, 0xFF, L_HISCORE, 0xFF, L_MUSICROOM, 0xFF, L_OPTION, 0xFF}; static u16 cur; u16 old = 0xFF, idle = 0; dbg[7] = 0xA100;
     while (TRUE) {
         if (old != cur) { for (u16 i = 0; i < 5; i++) if (old == 0xFF || i == cur || i == old) label(i * 2, row[i * 2], i == cur ? 1 : i == 1 && !exAny() ? 2 : 0); desc(tx(cur ? D_EXTRA + cur - 1 : D_G0 + optRank)); old = cur; lastV = vtimer; }
         u16 pr = menu(row, 5, cur, 137, 136);
+        if (joy) idle = 0; else if (++idle >= (IS_PAL_SYSTEM ? 567 : 680)) {      // 640 images de PC-98 sans rien toucher (11 s) : demo
+            eFade(TRUE, E_BLACK, 1); screenInit(); dbg[7] = 0; playDemo(); tKeep = TRUE; tStart(TRUE); idle = 0; old = 0xFF; dbg[7] = 0xA100; continue;
+        }
         static const u16 code[8] = {BUTTON_UP, BUTTON_UP, BUTTON_DOWN, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_LEFT, BUTTON_RIGHT}; static u16 rang;
         u16 d4 = pr & BUTTON_DIR; bool fait = FALSE; if (d4) { rang = d4 == code[rang] ? rang + 1 : d4 != BUTTON_UP ? 0 : rang == 2 ? 2 : 1; if (rang == 8) { rang = 0; triche ^= 1; fait = TRUE; } } else if (pr) rang = 0;
         if (fait) { seForce(SE_EXTEND); desc(triche ? "Invincible ON" : "Invincible OFF"); lastV = vtimer; continue; }

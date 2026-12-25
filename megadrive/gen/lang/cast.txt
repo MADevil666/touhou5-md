@@ -18,7 +18,7 @@ Demon|Démone|Demonio|Demônio
 Witch of Death|Sorcière de la mort|Bruja de la muerte|Bruxa da morte
 Black Witch|Sorcière noire|Bruja negra|Bruxa negra
 White Witch|Sorcière blanche|Bruja blanca|Bruxa branca
-Goddess of Devil's World|Déesse de Makai|Diosa de Makai|Deusa de Makai
+Goddess of Devil's World|Déesse du Makai|Diosa de Makai|Deusa do Makai
 Programmer|Programmation|Programación|Programação
 Graphics|Graphismes|Gráficos|Gráficos
 Music Composer|Musique|Música|Música

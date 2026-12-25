@@ -4,11 +4,12 @@ dofile(D.."addr.lua"); local log=io.open(D..TAG..".txt","w")
 local function r(a) return mainmemory.read_u16_be(a) end
 local function w(a,v) mainmemory.write_u16_be(a,v) end
 local mx,sum,cnt,mt,ms,l0
-local function reset() mx,sum,cnt,mt,ms=0,0,0,0,0; l0=r(A.dbg+10) end
+local H,HS=nil,{50,42,36,30,24}; if os.getenv("HISTO") then H={0,0,0,0,0} end      -- HISTO=1 : part des images avec au moins 50, 42... boulettes (Slow Mode)
+local function reset() if H then H={0,0,0,0,0} end; mx,sum,cnt,mt,ms=0,0,0,0,0; l0=r(A.dbg+10) end
 local function step(n,b) if b then local c={}; for k,v in pairs(b) do c[k=='A' and 'B' or k=='B' and 'A' or k]=v end; b=c end      -- dans ce fichier A = tir et valider, B = lent : sur la manette, l'inverse
   for i=1,n do joypad.set(b or {},1); emu.frameadvance()
-  if mx then local c=r(A.dbg); mx=math.max(mx,c); sum=sum+c; cnt=cnt+1; mt=math.max(mt,r(A.dbg+2)); ms=math.max(ms,r(A.dbg+4)) end end end
-local function rep(tag) log:write(string.format("%-14s cpu moy %5.1f max %3d | balles %3d | sprites %2d | perdues %3d/%d | t=%d phase=%x pv=%d puis=%d reve=%d pts=%d\n",tag,sum/cnt,mx,mt,ms,(r(A.dbg+10)-l0)%65536,cnt,r(A.stageT),r(A.dbg+14),r(A.dbg+12),r(A.power),r(A.dream),r(A.points))); log:flush(); reset() end
+  if mx then local c=r(A.dbg); mx=math.max(mx,c); sum=sum+c; cnt=cnt+1; mt=math.max(mt,r(A.dbg+2)); if H then for q=1,5 do if r(A.dbg+2)>=HS[q] then H[q]=H[q]+1 end end end; ms=math.max(ms,r(A.dbg+4)) end end end
+local function rep(tag) log:write(string.format("%-14s cpu moy %5.1f max %3d | balles %3d | sprites %2d | perdues %3d/%d | t=%d phase=%x pv=%d puis=%d reve=%d pts=%d\n",tag,sum/cnt,mx,mt,ms,(r(A.dbg+10)-l0)%65536,cnt,r(A.stageT),r(A.dbg+14),r(A.dbg+12),r(A.power),r(A.dream),r(A.points))); if H then local t={}; for q=1,5 do t[q]=string.format("%d+ %.0f%%",HS[q],100*H[q]/cnt) end; log:write("   boulettes "..table.concat(t," | ").."\n") end; log:flush(); reset() end
 local function shot(n) client.screenshot(D..TAG.."_"..n..".png") end
 local function sons() local t={}; for i=1,15 do t[#t+1]=i..":"..r(A.seCount+2*i) end; log:write("bruitages "..table.concat(t," ").."\n") end
 local function etat(v,b) for i=1,2400 do if r(A.dbg+14)==v then step(6); return end; step(1,i%8<3 and b or {}) end; error(string.format("etat %x jamais atteint",v)) end

@@ -1,11 +1,11 @@
 1|Voyons... Il me semble que c'était par ici.
-2|Mais comment ouvre-t-on la porte de Makai ?
+2|Mais comment ouvre-t-on la porte du Makai ?
 3|Halte-là !!
 4|!?
-5|Tu essaies d'aller à Makai, pas vrai ?
+5|Tu essaies d'aller au Makai, pas vrai ?
 6|Oui, mais...
 7|Bien entendu, je ne te laisserai pas passer.
-8|Gardienne de la porte de Makai/Sara
+8|Gardienne de la porte du Makai/Sara
 9|Ah, vraiment.
 10|...
 11|Tu m'ignores ?
@@ -14,14 +14,14 @@
 14|Enfin, tu es ma première proie depuis un bon moment...
 15|Toi aussi, tu voulais te battre !
 16|Bon, allons-y.
-17|Est-ce qu'il suffit vraiment de gagner pour entrer à Makai ?
+17|Est-ce qu'il suffit vraiment de gagner pour entrer au Makai ?
 18|Le combat était amusant, mais pas la défaite !
 19|Ça, évidemment.
-20|J'ai toujours rêvé de visiter Makai !
+20|J'ai toujours rêvé de visiter le Makai !
 21|Bon, comment fait-on pour y aller ?
-22|Tu ne peux pas entrer à Makai !
+22|Tu ne peux pas entrer au Makai !
 23|Tu tombes bien !
-24|Tu as l'air de pouvoir me dire comment entrer à Makai.
+24|Tu as l'air de pouvoir me dire comment entrer au Makai.
 25|Tu es plutôt effrontée, toi.
 26|On va devoir se battre, j'imagine.
 27|On ne pourrait pas sauter cette étape ? Dis-moi juste ce que je veux savoir.
@@ -30,7 +30,7 @@
 30|Bon, salut !
 31|Oooh...
 32|Tiens, qui est-ce que je vois LÀ-BAS ?
-33|Je ne te laisserai pas entrer à Makai !
+33|Je ne te laisserai pas entrer au Makai !
 34|Et alors ?
 35|De toute façon, je peux y aller sans ton aide. (mensonge)
 36|Euh...
@@ -55,12 +55,12 @@
 55|Ça ne devrait plus tarder...
 56|Tiens, comme c'est rare !
 57|Serais-tu une humaine ?
-58|Habitante de Makai/Louise
+58|Habitante du Makai/Louise
 59|Oui ! Et ça a l'air de te poser un problème.
 60|Non, pas le moins du monde !
 61|C'est juste que les gens de ce monde-là viennent rarement ici...
 62|D'accord.
-63|Makai est un bel endroit. Pourquoi ne pas te détendre et faire
+63|Le Makai est un bel endroit. Pourquoi ne pas te détendre et faire
 64|un peu de tourisme pendant ton séjour ?
 65|Attends un peu...
 66|Oui ?
@@ -80,7 +80,7 @@
 80|Tu es humaine, mais serais-tu par hasard magicienne ?
 81|Oui, mais...
 82|Voilà qui est passionnant. Fais-moi donc l'honneur d'un duel.
-83|Pff, les gens de Makai sont vraiment pénibles.
+83|Pff, les gens du Makai sont vraiment pénibles.
 84|Surtout, ne te retiens pas !
 85|Argh, quelle force...
 86|Si je n'étais pas forte, je ne viendrais pas dans un endroit pareil.
@@ -96,11 +96,11 @@
 96|Oh, et qui es-tu donc ?
 97|Ah, que faire ? C'est une rencontre du premier type !
 98|Je suis une extraterrestre, peut-être ?
-99|Eh bien, tu viens de Makai, non ?
+99|Eh bien, tu viens du Makai, non ?
 100|Je ne sais pas pourquoi, mais je ne t'aime déjà pas !
 101|Tu ne m'aimes pas, donc... ?
 102|Donc, voilà !
-103|Allez, en route pour Makai !
+103|Allez, en route pour le Makai !
 104|Je n'étais pas de taille...
 105|Et maintenant, je vais où ?
 106|Tu es allée assez loin !
@@ -115,7 +115,7 @@
 115|En tout cas, me voilà !
 116|Mais qui es-tu donc ?
 117|Bon, et ensuite ?
-118|Les gens de Makai ne sont pas si forts, on dirait...
+118|Les gens du Makai ne sont pas si forts, on dirait...
 119|Eh bien, quel culot !
 120|Ne fais pas la fière alors que tu n'es même pas douée en magie !
 121|Tu veux essayer ?
@@ -209,7 +209,7 @@
 209|Je vais te battre, c'est sûr !!
 210|De toute façon, c'était du gâteau.
 211|Pourquoi es-tu si forte ?
-212|Maintenant, j'aimerais voir la grande patronne de Makai.
+212|Maintenant, j'aimerais voir la grande patronne du Makai.
 213|Je vais te montrer le chemin...
 214|Tu n'avais que de la gueule.
 215|Où pourrais-je trouver quelqu'un de plus fort ?
@@ -242,7 +242,7 @@
 242|ma chère Yumeko...
 243|Enfin, soit, je te laisse faire.
 244|Oui, Madame !
-245|Servante de Makai/Yumeko
+245|Servante du Makai/Yumeko
 246|Je peux en placer une ?
 247|Bien, comment vais-je m'occuper de toi ?
 248|Si tu cherches la bagarre, je suis partante ! Amène-toi !!
@@ -270,13 +270,13 @@
 270|Et maintenant, je vais dire ses quatre vérités à ta grande dame !
 271|Bon, alors, c'est quoi cet endroit, au juste ?
 272|C'est mon monde.
-273|Il y a énormément de gens de Makai chez les humains, ces derniers temps.
+273|Il y a énormément de gens du Makai chez les humains, ces derniers temps.
 274|Comme le monde des humains m'appartient, je me suis dit que j'allais voir.
 275|Oh, pardon. Nous avons dû oublier de te prévenir...
 276|La prochaine fois, nous y penserons.
 277|Et toi, tu es qui ?
 278|Eh bien, je suis...
-279|Ses crimes envers Makai sont lourds ! Je ne lui pardonnerai pas !!
+279|Ses crimes envers le Makai sont lourds ! Je ne lui pardonnerai pas !!
 280|Ma chère Yumeko... Si tu dis que tu ne lui pardonnes pas, alors...
 281|Je te laisse faire.
 282|Tiens ? Je peux donc me déchaîner encore un peu ?
@@ -287,8 +287,8 @@
 287|Va savoir. Qu'est-ce que tu viens faire ici ?
 288|Je suis juste venue m'amuser. Je m'ennuyais.
 289|Tu ne vas pas un peu trop loin ?
-290|Un massacre n'est qu'un jeu parmi d'autres. Humains ou gens de Makai, peu importe.
-291|Tu te moques de Makai ? Sache que c'est moi qui ai tout créé ici.
+290|Un massacre n'est qu'un jeu parmi d'autres. Humains ou gens du Makai, peu importe.
+291|Tu te moques du Makai ? Sache que c'est moi qui ai tout créé ici.
 292|Eh bien, comparée à moi...
 293|Un instant, je ne te laisserai pas dire une chose pareille.
 294|Vous ne devez pas vous salir les mains avec quelqu'un comme ÇA !
@@ -304,10 +304,10 @@
 304|Puisque tu l'as battue, tu n'es sûrement pas n'importe qui.
 305|Tu parles toujours de « créations ». Tu te prends pour un dieu ou quoi ?
 306|Oh, pardonne-moi de me présenter si tard.
-307|La déesse de Makai/Shinki
-308|C'est exact, je suis une déesse. Ce monde de Makai est ma création.
+307|La déesse du Makai/Shinki
+308|C'est exact, je suis une déesse. Ce monde, le Makai, est ma création.
 309|Ah, je vois...
-310|Alors, c'est tout simple. Va dire ceci aux gens de Makai.
+310|Alors, c'est tout simple. Va dire ceci aux gens du Makai.
 311|Quoi donc ?
 312|Qu'ils ne viennent pas autant dans le monde des humains !
 313|Je comprends. Je verrai plus tard ce que je peux faire.
@@ -329,7 +329,7 @@
 329|Allez, on commence.
 330|Une fois que je t'aurai battue, je passerai au plus fort suivant.
 331|Désolée, mais il n'y a pas de « suivant ».
-332|Je suis la déesse qui a créé Makai. Nul n'est plus fort que moi.
+332|Je suis la déesse qui a créé le Makai. Nul n'est plus fort que moi.
 333|!!
 334|Je vois. Quel dommage.
 335|Crois-tu vraiment que ta fausse magie d'humaine puisse me résister ?
@@ -340,10 +340,10 @@
 340|Tu as pourtant réussi à la vaincre. Qui es-tu donc ?
 341|La fille de tout à l'heure, c'est toi qui l'as créée ?
 342|Oh, pardon.
-343|C'est moi qui ai créé Makai. Je suis la déesse de Makai.
-344|Yumeko n'était pas un golem, tu sais, juste une habitante ordinaire de Makai.
+343|C'est moi qui ai créé le Makai. Je suis la déesse du Makai.
+344|Yumeko n'était pas un golem, tu sais, juste une habitante ordinaire du Makai.
 345|Je vois. Eh bien moi, je suis la déesse du monde des humains. (mensonge)
-346|Bref, trop de gens de Makai viennent dans le monde des humains.
+346|Bref, trop de gens du Makai viennent dans le monde des humains.
 347|Je vois. Eh bien, si tu peux me battre, je ferai quelque chose.
 348|Je vois. Dans ce cas, on commence ?
 349|J'espère que tu t'amuseras, ne serait-ce qu'un peu.
@@ -353,9 +353,9 @@
 353|Sors de là.
 354|Hmpf. Quoi, tu es une sorte de dieu ?
 355|Oh, pardonne-moi de me présenter si tard.
-356|C'est exact, je suis une déesse. C'est moi qui ai tout créé à Makai.
+356|C'est exact, je suis une déesse. C'est moi qui ai tout créé au Makai.
 357|Oh, sérieusement ?
-358|Personne ne t'a arrêtée à Makai depuis bien trop longtemps.
+358|Personne ne t'a arrêtée au Makai depuis bien trop longtemps.
 359|C'est sans précédent, mais je te punirai moi-même. Tu ferais mieux de te préparer.
 360|Hmm, toi aussi, tu es insolente. Même pour une déesse, seule la force compte !
 361|Fort bien. Voyons laquelle de nous deux est la plus forte.
