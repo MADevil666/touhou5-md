@@ -8,7 +8,8 @@ Unofficial Mega Drive / Genesis port of **Touhou Kaikidan ~ Mystic Square** (東
 The whole game is here: six stages, the Extra stage, four characters, four difficulty levels, all endings, **five languages**
 (English, French, Spanish, Brazilian Portuguese, Japanese), and a **music room with the tunes of all five PC-98 Touhou games** (107 in total).
 
-The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou5-md/releases/latest). It has been
+The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou5-md/releases/latest)
+and on [itch.io](https://madevil666.itch.io/touhou-5-mystic-square-md). It has been
 tested on real hardware (Wondermega RG-M1) and in the BizHawk emulator.
 
 **[Illustrated guide](https://claude.ai/artifact/NSEXBY8eoD7KURaitsiczF)**: the game, how to play, languages, how the port works, and what had to be adapted
@@ -66,7 +67,8 @@ NEC PC-98 (1998). Projet d'amateur, sans but commercial.
 Le jeu est complet : six niveaux, le niveau Extra, quatre personnages, quatre difficultés, toutes les fins, **cinq langues**
 (anglais, français, espagnol, portugais du Brésil, japonais), et une **salle de musique avec les morceaux des cinq Touhou du PC-98** (107 en tout).
 
-La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou5-md/releases/latest) du dépôt. Elle a été testée sur une vraie
+La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou5-md/releases/latest) du dépôt
+et sur [itch.io](https://madevil666.itch.io/touhou-5-mystic-square-md). Elle a été testée sur une vraie
 console (Wondermega RG-M1) et dans l'émulateur BizHawk.
 
 **[Guide illustré](https://claude.ai/artifact/Ef1RXBn7ytMw3RkL2BjVxC)** : le jeu, comment jouer, les langues, le fonctionnement du portage et ce qu'il a fallu adapter
