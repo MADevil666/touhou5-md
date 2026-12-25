@@ -44,8 +44,8 @@ typedef struct {            // modele de tir PC-98
     u8 spawn, group, angle, speed, pat, spread, dspread, stack, dstack; s16 ox, oy;
 } Tmpl;
 typedef struct {            // ennemi, unites PC-98
-    u8 on, age, script, frame, loop, angle, dangle, speed, pat, cels, cframes, clip, item, sub, left, damageable, kills, autofire, afcur, afint, special, cel, celF, pad;
-    s16 mx, my; u16 ip; s16 x, y, vx, vy, hp; u16 score; Tmpl t;
+    u8 on, age, script, frame, loop, angle, dangle, speed, pat, cels, cframes, clip, item, sub, left, damageable, kills, autofire, afcur, afint, special, cel, celF, run;
+    s16 mx, my; u16 ip; s16 x, y, vx, vy, hp; u16 score; Tmpl t; const u8* base; u8 dur, len;      // base : debut de son script ; run, dur, len : instruction en cours, voir enemies.s, qui connait cette disposition
 } Enemy;
 
 #define NE 32
@@ -68,6 +68,7 @@ static void picOff(void);
 #define MAPROW0 (mapP + 2)                    // ligne de garde ; lignes visibles 1..28
 BulletCtx ctx;
 static Enemy en[NE]; static Shot shots[NS]; static Item items[NI]; static Boom booms[NB];
+static u16 enHi, itHi, bmHi, trOn, starOn;     // rien de vivant a partir de cet indice (trOn, starOn : tableau peut-etre occupe) : evite de parcourir des tableaux vides
 u16 lives;
 static u16 lastV;
 static s16 px, py; static u16 bombs, bombT, graze, frame, shotPhase;
@@ -124,7 +125,7 @@ static const u8 atn[33] = {0,1,3,4,5,6,8,9,10,11,12,13,15,16,17,18,19,20,21,22,2
 static u8 angleTo(s16 dx, s16 dy) {
     u16 ax = abs(dx), ay = abs(dy); u8 a;
     if (!(ax | ay)) return 64;
-    if (ax >= ay) a = atn[(((u32)ay) << 5) / ax]; else a = 64 - atn[(((u32)ax) << 5) / ay];
+    if (ax >= ay) a = atn[divu((u32)ay << 5, ax)]; else a = 64 - atn[divu((u32)ax << 5, ay)];
     if (dx < 0) a = 128 - a;
     if (dy < 0) a = -a;
     return a;
@@ -176,16 +177,16 @@ static void decDraw(void) {
 static const u32 cDot[8] = {0, 0x0EE00000, 0x0EE00000, 0, 0, 0, 0, 0};
 static struct { u8 t, grow; u16 at; s16 x, y; } circ[NCI]; static s8 cPt[17][10][2];
 static __attribute__((noinline)) void circAdd(s16 X, s16 Y, bool grow, u8 pal) { for (u16 i = 0; i < NCI; i++) if (!circ[i].t) { circ[i].t = 17; circ[i].grow = grow; circ[i].at = 0x8000 | TA(pal, T_CDOT); circ[i].x = PX(X); circ[i].y = PX(Y); return; } }
+extern const u16 cx_tab[224], cy_tab[224];       // voir bullets.s
+static inline void cDotAt(u8* m0, u16 x, u16 y, u16 at) { if (x < 224 && y < 224) { u16 v = cx_tab[x] | cy_tab[y], *m = (u16*)(m0 + (s16)(v & 0x7FE)); if (!*m) *m = at | (v & 0x1800); } }
 static void circDraw(void) {
+    u8* const m0 = (u8*)(MAPROW0 + 32);
     for (u16 i = 0; i < NCI; i++) if (circ[i].t) {
         u16 k = --circ[i].t; if (circ[i].grow) k = 16 - k;
         const s8* p = cPt[k][0]; const s16 X = circ[i].x, Y = circ[i].y; const u16 at = circ[i].at;
         for (u16 n = 2 + (k >> 1); n--; p += 2) {
             s16 a = p[0], b = p[1];
-            for (u16 q = 0; q < 4; q++) {
-                u16 x = X + a, y = Y + b; if (x < 224 && y < 224) { u16* m = MAPROW0 + 32 + ((y & 0xF8) << 2) + (x >> 3); if (!*m) *m = at | (x & 4) << 9 | (y & 4) << 10; }
-                s16 t = a; a = -b; b = t;
-            }
+            cDotAt(m0, X + a, Y + b, at); cDotAt(m0, X - b, Y + a, at); cDotAt(m0, X - a, Y - b, at); cDotAt(m0, X + b, Y - a, at);
         }
     }
 }
@@ -324,11 +325,12 @@ static void addTurnK(s16 x, s16 y, u8 a, u8 speed, s8 turn, u16 kind, u8 mode) {
     if (fg) { b->x += mul16(b->vx, fogAdv); b->y += mul16(b->vy, fogAdv); if (b->x >= FX(232) || b->y >= FX(232)) return; fo->k = 2; if (++fogW == NF) fogW = 0; fogN++; fogG->n++; }
 }
 static void addTurn(s16 x, s16 y, u8 a, u8 speed, s8 turn, u16 kind) { addTurnK(x, y, a, speed, turn, kind, 1); }
+u32 young_fast(Bullet* b, Young* q, u32 n);
 static void youngUpdate(void) {                 // une boulette sur deux a chaque image, avec deux pas de temps
     s16 i = ny - 1; if ((i ^ frame) & 1) i--;
-    if (i < 0) return;
-    Bullet* b = &young[i]; Young* q = &yg[i];
-    for (; i >= 0; i -= 2, b -= 2, q -= 2) {
+    for (; i >= 0; i -= 2) {
+        u32 r = young_fast(&young[i], &yg[i], (i >> 1) + 1); if (!r) break;       // le cas courant, en assembleur ; s'arrete sur une boulette a traiter ici
+        i = (((u16)r - 1) << 1) | (i & 1); Bullet* b = &young[i]; Young* q = &yg[i]; if (r >> 16) goto out;
         u8 t = q->t = q->t > 2 ? q->t - 2 : 0;
         if (!t) {                                                                                 // vitesse finale : passe dans la liste principale
             if (q->turn == 7 || q->turn == 9) {                                                                   // premier des deux virages : repart et ralentit de nouveau
@@ -359,7 +361,7 @@ typedef struct { u8 on, a, slot, edge, neg, steep, n, ext, age, move; u16 k, til
 static void dartAdd(s16 x, s16 y, u8 a, u16 speed, u16 move, u8 edge); static Dart tr[ND]; static void dartEnd(Dart* d) { d->on = 2; d->v >>= 1; }
 static void dartsEnd(void) { for (Dart* d = tr; d < tr + ND; d++) if (d->on == 1) dartEnd(d); }
 static const StageData* st0;                    // niveau en cours
-static void boom(s16 x, s16 y) { for (u16 i = 0; i < NB; i++) if (!booms[i].on) { booms[i] = (Boom){x, y, 0, 1}; break; } }
+static void boom(s16 x, s16 y) { for (u16 i = 0; i < NB; i++) if (!booms[i].on) { booms[i] = (Boom){x, y, 0, 1}; if (i >= bmHi) bmHi = i + 1; break; } }
 volatile u16 stageN;                            // niveau en cours, lu aussi par les tests
 static void vel(s16* vx, s16* vy, u8 a, u16 speed) { *vx = (mul16(sin_tab[a + 64], (s16)speed)) >> 8; *vy = (mul16(sin_tab[a], (s16)speed)) >> 8; }
 #include "items.h"
@@ -372,8 +374,8 @@ static bool emove(Enemy* e) {                   // vrai si sorti de l'ecran
     if ((e->clip & 2) && (u16)(e->y + SP(16)) >= (u16)SP(400)) return TRUE;
     return FALSE;
 }
-static u16 scrollDelta;                         // defilement du decor pendant cette image, unites PC-98
-static u16 zako;                                // ennemis visibles
+u16 scrollDelta;                         // defilement du decor pendant cette image, unites PC-98
+u16 zako;                                // ennemis visibles
 static u16 room = 110;                          // Extra : boulettes admises, moins quand beaucoup d'ennemis sont en vie
 static void fireE(const Tmpl* t0, s16 x, s16 y) {            // Extra : a mi-charge, salves allegees ; ecran plein, plus de tir
     if (stageN == EXTRA) {
@@ -413,8 +415,10 @@ static void gatherDraw(void) {                  // au-dela de deux anneaux, un p
         }
     }
 }
+struct { u16 st, gone; s16 px, py, ry; u16 bomb; } ec; u32 en_run(Enemy* e, Enemy* end);
+_Static_assert(sizeof(Enemy) == 62 && __builtin_offsetof(Enemy, run) == 23 && __builtin_offsetof(Enemy, x) == 30 && __builtin_offsetof(Enemy, hp) == 38 && __builtin_offsetof(Enemy, dur) == 60, "voir enemies.s");
 static void runScript(Enemy* e) {
-    const u8* base = &st0->code[st0->script[e->script]];
+    const u8* const base = e->base;
     for (u16 guard = 0; guard < 64; guard++) {
         const u8* p = base + e->ip; u8 a = p[1]; u16 len, dur; bool first = e->frame == 0;
         switch (p[0]) {
@@ -489,7 +493,7 @@ static void runScript(Enemy* e) {
         case 58: e->t.angle = a + aim(T106(e->x + e->t.ox), T106(e->y + e->t.oy)); e->ip += 2; continue;
         default: goto gone;                                                         // 0 = fin du script
         }
-        if (dur > e->frame) e->frame++; else { e->frame = 0; e->ip += len; }
+        if (dur > e->frame) { e->frame++; u8 o = p[0]; e->run = (o >= 2 && o <= 4) || o == 54 ? 1 : o == 10 ? 2 : o == 9 ? 3 : 0; e->dur = dur; e->len = len; } else { e->frame = 0; e->ip += len; }
         return;
     }
     return;
@@ -499,7 +503,8 @@ gone:
 static const Wave* wave;
 static void spawnEnemy(const Wave* w) {
     for (Enemy* e = en; e < en + NE; e++) if (!e->on) {
-        memset(e, 0, sizeof(Enemy)); e->on = 1; e->script = w->script;
+        if (e - en >= enHi) enHi = e - en + 1;
+        memset(e, 0, sizeof(Enemy)); e->on = 1; e->script = w->script; e->base = &st0->code[st0->script[w->script]];
         e->x = w->x == 15984 ? (s16)(random() % SP(384)) : w->x; e->y = w->y == 15984 ? (s16)(random() % SP(368)) : w->y;
         e->left = e->x < SP(192); e->item = w->item; e->sub = w->sub; e->cels = 1; e->cframes = 4; e->pat = 0;
         e->autofire = rank == R_LUNATIC; e->afcur = rnd(); e->afint = 128; e->t.group = BG_FORCESINGLE | BG_AIMED; e->t.speed = 42; return;
@@ -519,7 +524,7 @@ static void killEnemy(Enemy* e) {
     s16 x = PX(e->x), y = PX(e->y); boom(x, y); for (u16 i = 0; i < 7; i++) spark(FX(x), FX(y), rnd(), 1); se(SE_KILL); score += (u32)e->score * 10; kills++; res.killed++; res.gone++; e->on = 0;
     if (e->item == 255) dropNext(e->x, e->y);      /* 254 = rien, 255 = suivant */ else if (e->item <= I_FULLPOWER) drop(e->x, e->y, e->item);
 }
-static u16 nShots, shotHalf; static Shot* row[8];                            // tirs actifs de l'image, ranges par bandes de 32 pixels
+static u16 nShots, shotHalf; Shot* row[8];                            // tirs actifs de l'image, ranges par bandes de 32 pixels
 static __attribute__((noinline)) void sparkRing(s16 X, s16 Y, u8 v) {      // couronne d'etincelles des mini-boss : 20 au lieu de 48, remplace celles en cours
     s16 x = FX(PX(X)), y = FX(PX(Y)); for (u16 i = 0; i < NSPK; i++) { u16 a = i * 13, k = v; Fx* p = &spk[i]; s16 vx = v72[a & 255].x, vy = v72[a & 255].y; if (k == 2) { vx <<= 1; vy <<= 1; } else if (k == 3) { vx *= 3; vy *= 3; } p->age = 1; p->x = x; p->y = y; p->vx = vx; p->vy = vy; }
 }
@@ -549,14 +554,14 @@ static u16 hitShots(s16 x, s16 y, s16 rx, s16 ry) {     // degats recus, en pixe
     s16 k = (y - ry + 4) >> 5, e = (y + ry + 4) >> 5; if (k < 0) k = 0; if (e > 7) e = 7;
     u16 x0 = FX(x - rx + 4), y0 = FX(y - ry + 4), w = FX(rx) * 2, h = FX(ry) * 2;
     for (; k <= e; k++) for (Shot* s = row[k]; s; s = s->next) {
-        if ((u16)(s->y - y0) > h || (u16)(s->x - x0) > w) continue;
-        u16 v = ++n == 1 ? s->dmg : s->dmg / n; d += v ? v : 1; hitFx(s); s->y = 0x8000;
+        if ((u16)(s->x - x0) > w || (u16)(s->y - y0) > h) continue;      // x d'abord : les bandes ont deja trie en y
+        u16 v = ++n == 1 ? s->dmg : divu(s->dmg, n); d += v ? v : 1; hitFx(s); s->y = 0x8000;
     }
     return d;
 }
 static u16 bossShots(u16 d) {                    // corrections de TH05 selon le personnage, contre un boss
-    if (chr == MARISA || chr == MIMA) return d * 4 / 5;
-    return stageN == EXTRA ? d * 5 / 4 : chr == REIMU ? d * 8 / 7 : d;
+    if (chr == MARISA || chr == MIMA) return divu((u32)d << 2, 5);
+    return stageN == EXTRA ? ((u32)d * 5) >> 2 : chr == REIMU ? divu((u32)d << 3, 7) : d;
 }
 static u16 bombHits(s16 x, s16 y, s16 rx, s16 ry) {             // degats de la bombe, toutes les 4 images ; Marisa : 22 de plus dans l'axe du rayon
     if (!bombT || (bombT & 3)) return 0;
@@ -570,33 +575,37 @@ static u16 hitZako(s16 x, s16 y, s16 ry) {
     Shot *s = row[k], *s2 = e != k ? row[e] : NULL; if (!s) { s = s2; s2 = NULL; if (!s) return 0; }
     u16 x0 = FX(x - 9 + 4), y0 = FX(y - ry + 4), h = ry << 7, d = 0, n = 0;
     while (TRUE) {
-        do { if ((u16)(s->x - x0) <= FX(18) && (u16)(s->y - y0) <= h) { u16 v = ++n == 1 ? s->dmg : s->dmg / n; d += v ? v : 1; hitFx(s); s->y = 0x8000; } } while ((s = s->next));
+        do { if ((u16)(s->x - x0) <= FX(18) && (u16)(s->y - y0) <= h) { u16 v = ++n == 1 ? s->dmg : divu(s->dmg, n); d += v ? v : 1; hitFx(s); s->y = 0x8000; } } while ((s = s->next));
         if (!s2) break;
         s = s2; s2 = NULL;
     }
     return d;
 }
-static void enemies(void) {
+static __attribute__((noinline)) void enemiesRun(void) {
     const u16 n7 = stageN; const s16 ry = 7 + (shotHalf ? chr == MIMA ? 6 : 4 : 0); const bool weak = (chr == REIMU && n7 == EXTRA) || chr == YUUKA, bomb = bombT && !(bombT & 3);
     const s16 X = mul16(px, 7022) >> 8, Y = mul16(py, 7022) >> 8;     // pas de tir a moins de 48 px du joueur
-    room = zako > 28 ? 60 : 130 - (zako * 5 >> 1); zako = 0;
-    for (Enemy* e = en; e < en + NE; e++) {
-        if (!e->on) continue;
-        runScript(e); if (!e->on) { res.gone++; continue; }
-        e->age++;
-        s16 x = e->mx = PX(e->x), y = e->my = PX(e->y);
-        if (e->kills) { s16 dx = x - px, dy = y - py; if (dx > -7 && dx < 7 && dy > -7 && dy < 7) { touch = TRUE; killEnemy(e); continue; } }
-        if (e->damageable && e->hp != -1 && x > -9 && x < 233 && y > -9 && y < 215) {
+    ec.gone = 0; ec.px = px; ec.py = py; ec.ry = ry; ec.bomb = bomb;
+    for (Enemy *e = en, *const eE = en + enHi; (e = (Enemy*)en_run(e, eE)); e++) {      // le cas courant est traite dans enemies.s ; ici, ce qui reste a partir de l'etape st
+        const u16 st = ec.st;
+        if (!st) { runScript(e); if (!e->on) { res.gone++; continue; } e->age++; e->mx = PX(e->x); e->my = PX(e->y); }
+        s16 x = e->mx, y = e->my;
+        if (st < 2 && e->kills) { s16 dx = x - px, dy = y - py; if (dx > -7 && dx < 7 && dy > -7 && dy < 7) { touch = TRUE; killEnemy(e); continue; } }
+        if (st < 3 && e->damageable && e->hp != -1 && x > -9 && x < 233 && y > -9 && y < 215) {
             zako++;
             u16 d = hitZako(x, y, ry); if (bomb) d += bombHits(x, y, 9, 7);
             if (d) {
-                if (weak) d = d * 4 / 5; PTS(d);
+                if (weak) d = divu((u32)d << 2, 5); PTS(d);
                 if (d && e->hp == -2) se(SE_CLANK);
                 if (d && e->hp != -2) { if (d >= (u16)e->hp) { killEnemy(e); continue; } e->hp -= d; }
             }
         }
-        if (e->autofire && ++e->afcur >= e->afint && e->y < SP(304) && ((u16)(e->x - X + SP(48)) >= SP(96) || (u16)(e->y - Y + SP(48)) >= SP(96))) { e->afcur = 0; if (n7 != 5 || ctx.count < 90) eShoot(e); }
+        if ((st == 3 || (e->autofire && ++e->afcur >= e->afint)) && e->y < SP(304) && ((u16)(e->x - X + SP(48)) >= SP(96) || (u16)(e->y - Y + SP(48)) >= SP(96))) { e->afcur = 0; if (n7 != 5 || ctx.count < 90) eShoot(e); }
     }
+    res.gone += ec.gone;
+}
+static void enemies(void) {
+    room = zako > 28 ? 60 : 130 - (zako * 5 >> 1); zako = 0; while (enHi && !en[enHi - 1].on) enHi--;
+    if (enHi) enemiesRun();
 }
 // ------------------------------------------------------------------ boss (mini-boss et Sara), unites PC-98
 enum { B_NONE, B_MID, B_SARA, B_LOUISE, B_MID2, B_ALICE, B_MID3, B_DUO, B_YUKI, B_MAI, B_MID4, B_YUMEKO, B_MID5, B_SHINKI, B_MID6, B_EXALICE };
@@ -930,7 +939,7 @@ static void pupUpdate(void) {
         else { p->pat = 0; if (pupPattern(p)) { p->tx = SP(32) + random() % SP(320); p->ty = SP(16) + random() % SP(160); p->fn = random() & 3; p->f = 0; } else p->f++; }
         s16 x = PX(p->x), y = PX(p->y), dx = x - px, dy = y - py; if (dx > -7 && dx < 7 && dy > -7 && dy < 7) touch = TRUE;
         p->hurt = 0; if (shield == 3) continue;
-        u16 d = hitShots(x, y, 12, 12) + bombHits(x, y, 12, 12); if (chr == YUUKA) d = d * 4 / 5; PTS(d);
+        u16 d = hitShots(x, y, 12, 12) + bombHits(x, y, 12, 12); if (chr == YUUKA) d = divu((u32)d << 2, 5); PTS(d);
         if (d) { p->hurt = 1; se(SE_HIT); p->hp -= d; if (p->hp < 0) { p->dead = 1; boom(x, y); se(SE_KILL); score += 1000; } }
     }
 }
@@ -975,7 +984,7 @@ static bool mirror(s16 x, s16 y) {                // chaque tir qui touche le mi
     u16 n = 0, ry = shotHalf ? 9 : 5, x0 = FX(x - 33 + 4), y0 = FX(y - ry + 4), h = FX(ry) * 2; Shot* s = shots;
     for (u16 i = nShots; i--; s++) {
         if ((u16)(s->y - y0) > h || (u16)(s->x - x0) > FX(66)) continue;
-        u16 v = s->dmg / ++n; PTS(v ? v : 1);
+        u16 v = divu(s->dmg, ++n); PTS(v ? v : 1);
         if (!clearT && (rank != R_EASY || !(stageT & 3))) { u8 a = rnd(); u16 w = tune(24); fogOpen(s->x, FX(y + 4), 2, pellet); if (fogG) fogDir(a, w); addBullet(s->x, FX(y + 4), a, w, pellet, FALSE); if (rank == R_HARD) addBullet(s->x, FX(y + 4), a, w + 6, pellet, FALSE); else if (rank == R_LUNATIC) { addBullet(s->x, FX(y + 4), a - 6, w, pellet, FALSE); addBullet(s->x, FX(y + 4), a + 6, w, pellet, FALSE); } fogClose(); }
         hitFx(s); s->y = 0x8000;
     }
@@ -1113,7 +1122,7 @@ static void ballUpdate(void) {
         if ((u16)(b->x + SP(16)) >= SP(416) || (u16)(b->y + SP(16)) >= SP(400)) { b->on = 0; continue; }
         if (b->on == 2) { if (b->age >= 16) b->on = 0; continue; }
         s16 x = PX(b->x), y = PX(b->y), dx = x - px, dy = y - py; if (dx > -5 && dx < 5 && dy > -5 && dy < 5) touch = TRUE;
-        u16 d = hitShots(x, y, 5, 5) + bombHits(x, y, 5, 5); if (chr == YUUKA) d = d * 4 / 5; PTS(d); b->hurt = 0; if (!d) continue;
+        u16 d = hitShots(x, y, 5, 5) + bombHits(x, y, 5, 5); if (chr == YUUKA) d = divu((u32)d << 2, 5); PTS(d); b->hurt = 0; if (!d) continue;
         if (b->fire) { se(SE_CLANK); continue; }
         b->hurt = 1; b->hp -= d; se(SE_HIT);
         if (b->hp < 0) { b->on = 2; b->age = 0; b->vx >>= 2; b->vy >>= 2; score += 5500; se(SE_KILL); if (b->y <= SP(240)) shoot(&rev, b->x, b->y, FALSE); }
@@ -1389,10 +1398,10 @@ static void mid5Update(void) {
 // --- epees : tournoient sur place, puis filent dans leur direction. Images : 9 directions de 0 a 90 degres, le reste en miroir
 #define NSW 60
 typedef struct { u8 on, a, twirl, img; s16 x, y, vx, vy; } Sword;
-static Sword sw[NSW];
+static Sword sw[NSW]; static u16 swHi;           // rien a partir de cet indice
 static void swordAdd(s16 x, s16 y, u8 a, u8 speed, u8 twirl) {
     if (clearT) return;
-    for (Sword* s = sw; s < sw + NSW; s++) if (!s->on) { s->on = 1; s->a = a; s->twirl = twirl; s->img = ((a + 4) >> 3) & 31; s->x = x; s->y = y; vel(&s->vx, &s->vy, a, tune(speed)); circAdd(x, y, FALSE, 2); return; }
+    for (Sword* s = sw; s < sw + NSW; s++) if (!s->on) { if (s - sw >= swHi) swHi = s - sw + 1; s->on = 1; s->a = a; s->twirl = twirl; s->img = ((a + 4) >> 3) & 31; s->x = x; s->y = y; vel(&s->vx, &s->vy, a, tune(speed)); circAdd(x, y, FALSE, 2); return; }
 }
 static void swordRandom(void) {                     // apparait n'importe ou en haut, vise le joueur a peu pres
     s16 y = random() % SP(96), x = random() % SP(352) + SP(16); swordAdd(x, y, aim(T106(x), T106(y)) + (rnd() & 31) - 15, 76, 32);
@@ -1400,8 +1409,9 @@ static void swordRandom(void) {                     // apparait n'importe ou en 
 static void swordClear(void) { for (Sword* s = sw; s < sw + NSW; s++) if (s->on == 1) { s->on = 2; s->twirl = 0; s->vx >>= 1; s->vy >>= 1; } }
 static void swordUpdate(void) {
     s16 qx = mul16(px, 7022) >> 8, qy = mul16(py, 7022) >> 8; if (clearT) swordClear();
-    for (u16 i = 0; i < NSW; i++) {
-        Sword* s = &sw[i]; if (!s->on) continue;
+    while (swHi && !sw[swHi - 1].on) swHi--;
+    Sword* s = sw; for (u16 i = 0; i < swHi; i++, s++) {
+        if (!s->on) continue;
         if (s->on == 2) { s->x += s->vx; s->y += s->vy; if (++s->twirl >= 16) s->on = 0; continue; }
         if (s->twirl) {
             if (--s->twirl) { s->img = (s->img + (i & 1 ? 30 : 2)) & 31; continue; }
@@ -1414,10 +1424,17 @@ static void swordUpdate(void) {
 }
 static void drawSwords(void) {
     if (bo.kind != B_YUMEKO) return;
-    for (Sword* s = sw; s < sw + NSW; s++) if (s->on) {
-        u16 i = s->img, t;
-        if (s->on == 2) t = (9 + (s->twirl >> 2)) * 9;
-        else if (i <= 8) t = i * 9; else if (i <= 16) t = 0x800 | (16 - i) * 9; else if (i <= 24) t = 0x1800 | (i - 16) * 9; else t = 0x1000 | (32 - i) * 9;
+#define A(i) (i) * 9
+#define B(i) 0x800 | (16 - (i)) * 9
+#define C(i) 0x1800 | ((i) - 16) * 9
+#define D(i) 0x1000 | (32 - (i)) * 9
+    static const u16 T[32] = {A(0), A(1), A(2), A(3), A(4), A(5), A(6), A(7), A(8), B(9), B(10), B(11), B(12), B(13), B(14), B(15), B(16), C(17), C(18), C(19), C(20), C(21), C(22), C(23), C(24), D(25), D(26), D(27), D(28), D(29), D(30), D(31)};
+#undef A
+#undef B
+#undef C
+#undef D
+    for (Sword *s = sw, *const sE = sw + swHi; s < sE; s++) if (s->on) {
+        u16 t = s->on == 2 ? (9 + (s->twirl >> 2)) * 9 : T[s->img];
         spr(PX(s->x) - 12, PX(s->y) - 12, SZ(3, 3), TA(3, T_ENEMY) + t);
     }
 }
@@ -1600,7 +1617,7 @@ static void lasers(void) {
 static u8 dTurn;
 static void dartAdd(s16 x, s16 y, u8 a, u16 speed, u16 move, u8 edge) {     // x, y : unites PC-98 ; vitesse en 1/16 px PC-98 ; move : images avant de se detacher
     static u16 key[16]; const u16 base = bo.kind == B_LOUISE ? 0 : bo.kind == B_EXALICE ? 122 : 117, N = bo.kind == B_LOUISE ? 16 : bo.kind == B_EXALICE ? 10 : 11;
-    Dart *d = NULL, *e; u16 used = 0; for (e = tr; e < tr + ND; e++) if (e->on) used |= 1 << e->slot; else d = e; if (!d) return;
+    Dart *d = NULL, *e; u16 used = 0; for (e = tr; e < tr + ND; e++) if (e->on) used |= 1 << e->slot; else d = e; if (!d) return; trOn = 1;
     if (!used) memset(key, 0, sizeof key);          // la place a pu servir a autre chose
     u16 q = a & 127; bool neg = q > 64; if (neg) q = 128 - q; bool steep = q >= 32;
     u16 cq = sin_tab[q + 64], sq = sin_tab[q], big = steep ? sq : cq, k = divu((u32)(steep ? cq : sq) << 8, big), ext = divu((4 << 8) + (big >> 1), big), n = (((24 * k) >> 8) + ext + 7) >> 3, i, K = 0x8000 | edge << 8 | q;
@@ -1614,7 +1631,9 @@ static void dartAdd(s16 x, s16 y, u8 a, u16 speed, u16 move, u8 edge) {     // x
 }
 static void dartXY(const Dart* d, s16* x, s16* y) { s16 l = d->d0 >> 2; *x = d->x + (s16)(mul16(sin_tab[d->a + 64], l) >> 8); *y = d->y + (s16)(mul16(sin_tab[d->a], l) >> 8); }
 static void darts(void) {                       // une fois par image de jeu
+    if (!trOn) return; trOn = 0;
     for (Dart* d = tr; d < tr + ND; d++) if (d->on) {
+        trOn = 1;
         if (clearT && d->on == 1) dartEnd(d);
         d->d1 += d->v; if (d->age >= d->move) d->d0 += d->v; else d->age++;
         if (d->on > 1 && ++d->on > 12) { d->on = 0; continue; }
@@ -1625,7 +1644,7 @@ static void darts(void) {                       // une fois par image de jeu
     }
 }
 static void drawDarts(void) {
-    for (Dart* d = tr; d < tr + ND; d++) if (d->on && !(d->on > 1 && (frame & 1))) {       // efface : clignote en ralentissant
+    if (trOn) for (Dart* d = tr; d < tr + ND; d++) if (d->on && !(d->on > 1 && (frame & 1))) {       // efface : clignote en ralentissant
         s16 x, y; dartXY(d, &x, &y); u8 st = d->steep, n = d->n; s16 mj = sin_tab[st ? d->a : d->a + 64], sk = d->neg ? -(s16)d->k : d->k;
         if (d->age < d->move && d->edge != 7) spr((x >> 4) - 8, (y >> 4) - 8, SZ(2, 2), TA(d->edge == 13 ? 2 : 3, T_BEAM));
         s16 L = mul16(abs(mj), (d->d1 - d->d0) >> 6) >> 8; if (L < 8) continue;
@@ -1694,7 +1713,7 @@ static void starSpawn(u16 i) {                  // la direction de la pluie tour
     else if (t < 2000) { b = 0x40; x0 = 128; } else if (t < 2128) { b = 0x40 - ((t - 2000) >> 3); x0 = 128 - ((t - 2000) >> 1); }
     else if (t < 3000) { b = 0x30; x0 = 64; } else if (t < 3128) { b = 0x30 - ((t - 3000) >> 3); x0 = 64 - ((t - 3000) >> 1); }
     else if (t < 3968) { b = 0x20; x0 = 0; } else { b = 0x20 + ((t - 3968) >> 3); x0 = (t - 3968) >> 1; }
-    s16 k = random() & 31; star[i].x = T106(SP((32 - k) * 8 + x0)); star[i].y = 0; vel(&star[i].vx, &star[i].vy, b + k, 299); star[i].on = 1; star[i].z = 0;   // 8 px PC-98 par image
+    s16 k = random() & 31; star[i].x = T106(SP((32 - k) * 8 + x0)); star[i].y = 0; vel(&star[i].vx, &star[i].vy, b + k, 299); star[i].on = starOn = 1; star[i].z = 0;   // 8 px PC-98 par image
 }
 static void sky(void) {                         // niveau 2, une fois par image avant le boss
     u16 t = stageT;
@@ -1720,7 +1739,7 @@ static void sky(void) {                         // niveau 2, une fois par image 
         if (star[i].x < FX(-8) || star[i].x > FX(PF + 8) || star[i].y > FX(228)) star[i].on = 0;
     }
 }
-static void drawStars(void) { for (u16 i = 0; i < NSTAR && spi < 80; i++) if (star[i].on) spr((star[i].x >> 6) - 4, (star[i].y >> 6) - 4, SZ(1, 1), TA(0, T_STAR + (star[i].z >> 4))); }
+static void drawStars(void) { if (!starOn) return; u16 k = spi >= 80; for (u16 i = 0; i < NSTAR && spi < 80; i++) if (star[i].on) { k = 1; spr((star[i].x >> 6) - 4, (star[i].y >> 6) - 4, SZ(1, 1), TA(0, T_STAR + (star[i].z >> 4))); } starOn = k; }
 // ------------------------------------------------------------------ niveau 6 : Shinki. Ailes deployees, elle est dessinee par le plan B (aucun sprite)
 enum { K_STILL, K_CAST, K_RIGHT, K_LEFT };
 static u8 wings, bgM, wBlue, wRed, fnS, ldOn, ldFast, lined; static u16 ldT;       // ld* : lasers du diable (phase 10)
@@ -1838,13 +1857,13 @@ static void shBg(void) {
     if (m != bgM) {
         bgM = m; if (m == 1) { bgPlan(0); pal0 = 0; flash = 4; wBlue = wRed = 0; } if (m == 4) { bgPlan(3); wBlue = 0; wRed = 0x60; }
         starCol = m == 4 ? 0x0008 : 0x0E00; fall = m == 2 ? 0 : fall; lnN = 0;
-        for (u16 i = 0; i < 16 && m != 3; i++) { star[i].on = m != 1; star[i].x = random() % FX(PF); star[i].y = random() % FX(PF); star[i].z = m == 4 ? 48 : 16 + (random() & 47); star[i].vy = m == 4 ? -40 - (s16)(random() & 127) : 0; }
+        for (u16 i = 0; i < 16 && m != 3; i++) { star[i].on = m != 1; starOn = 1; star[i].x = random() % FX(PF); star[i].y = random() % FX(PF); star[i].z = m == 4 ? 48 : 16 + (random() & 47); star[i].vy = m == 4 ? -40 - (s16)(random() & 127) : 0; }
         for (u16 i = 0; i < 2 && m < 3; i++) { ln[i].a = i ? 0xC0 : 0x40; ln[i].r = m == 1 ? 16 : SP(256); ln[i].x = i ? SP(320) : SP(64); ln[i].y = SP(216); }
     }
     if (!m) return;
     palSet(PULSE_SLOT, starCol);
     if (m == 1) {
-        if (!(bo.f & 3)) for (u16 i = 0; i < 16; i++) if (!star[i].on) { star[i].x = star[i].y = FX(112); star[i].z = 0; star[i].on = 1; vel(&star[i].vx, &star[i].vy, rnd(), 75 + rnd() % 150); break; }
+        if (!(bo.f & 3)) for (u16 i = 0; i < 16; i++) if (!star[i].on) { star[i].x = star[i].y = FX(112); star[i].z = 0; star[i].on = starOn = 1; vel(&star[i].vx, &star[i].vy, rnd(), 75 + rnd() % 150); break; }
         for (u16 i = 0; i < 16; i++) if (star[i].on) { star[i].x += star[i].vx; star[i].y += star[i].vy; if (star[i].z < 62) star[i].z += 2; if ((u16)star[i].x > FX(PF) || (u16)star[i].y > FX(PF)) star[i].on = 0; }
         for (u16 i = 0; i < 2; i++) {
             s16 dx, dy; ln[i].r += SP(4); if (ln[i].r >= SP(224)) { ln[i].r = 0; lnN++; } if (p == 3) ln[i].a += lnN & 2 ? -2 : 2;
@@ -1967,7 +1986,7 @@ static void moveShots(void) {
     s16 tx = 0, ty = 0; bool tg = FALSE;         // cible : boss, sinon l'ennemi le plus bas (regle de TH05)
     if (chr == REIMU) {
         if (bo.kind && !bo.dying) { const Boss* b = bo.kind == B_DUO && b2.y >= bo.y ? &b2 : &bo; tg = TRUE; tx = T106(b->x) + FX(4); ty = T106(b->y) + FX(4); }
-        else { s16 by = 0; Enemy* t = NULL; for (Enemy* e = en; e < en + NE; e++) if (e->on && e->damageable && e->hp != -1 && e->y > by && e->y < SP(368)) { by = e->y; t = e; } if (t) { tg = TRUE; tx = T106(t->x) + FX(4); ty = T106(t->y) + FX(4); } }
+        else { s16 by = 0; Enemy* t = NULL; for (Enemy* e = en; e < en + enHi; e++) if (e->on && e->damageable && e->hp != -1 && e->y > by && e->y < SP(368)) { by = e->y; t = e; } if (t) { tg = TRUE; tx = T106(t->x) + FX(4); ty = T106(t->y) + FX(4); } }
     }
     if (chr <= MARISA) for (Shot* s = shots, *e = shots + nShots; s < e; s++) {
         u8 k = s->type; if (!k) continue;
@@ -2042,25 +2061,32 @@ static void drawBig(void) {                     // boss et mini-boss de 48x48 ; 
     if (bo.kind == B_YUMEKO && !bossPhase) drawBoss(&b2, TA(3, T_BOSS2));
     if (bo.kind == B_DUO && !(gone && loser)) drawBoss(&b2, TA(3, T_BOSS2));
 }
+static __attribute__((noinline)) void drawEnemies(void) {      // a part : dans draw(), GCC ralentissait le reste
+    const u16 tE = TA(2, T_ENEMY), tE2 = stageN == EXTRA ? TA(2, T_ENEMY2 - 252) : tE; VDPSprite* o = sp; u16 k = spi;
+    for (Enemy *e = en, *const eE = en + enHi; e < eE; e++) if (e->on && e->pat >= 180) {
+        if (e->cels > 1 && ++e->celF >= e->cframes) { e->celF = 0; if (++e->cel >= e->cels) e->cel = 0; }
+        s16 x = e->mx, y = e->my; if (k >= 80 || (u16)(y + 35) >= 271 || (u16)(x + 19) >= 263) continue;      // memes limites que spr()
+        u16 c = e->pat + e->cel - 180; k++; o->y = y + 116; ((u16*)o)[1] = (SZ(3, 3) << 8) | k; o->attribut = (c >= 28 ? tE2 : tE) + (c << 3) + c; o->x = x + 116; o++;
+    }
+    sp = o; spi = k;
+}
 static void draw(void) {
     bool dead = missT && missT <= 32;
     if (dead) for (u16 i = 0; i < 8; i++) { s16 gx, gy; vel(&gx, &gy, (i << 5) + (32 - missT) * 8, (32 - missT) * 4); spr(px + gx - 16, py + gy - 16, SZ(4, 4), TA(1, T_BOOM + 16 + ((missT >> 2) & 1) * 16)); }
     if (over != 1 && !dead && !(inv & 2)) playerSpr();
     if (power >= 12 && over != 1 && !dead) { u16 t = TA(1, T_POD); spr(px - 14 - 8, py - 8, SZ(2, 2), t); spr(px + 14 - 8, py - 8, SZ(2, 2), t); }
-    for (Boom* b = booms; b < booms + NB; b++) if (b->on) { spr(b->x - 16, b->y - 16, SZ(4, 4), TA(1, T_BOOM + (b->t >> 2) * 16)); if (++b->t >= 16) b->on = 0; }
+    while (bmHi && !booms[bmHi - 1].on) bmHi--;
+    for (Boom* b = booms; b < booms + bmHi; b++) if (b->on) { spr(b->x - 16, b->y - 16, SZ(4, 4), TA(1, T_BOOM + (b->t >> 2) * 16)); if (++b->t >= 16) b->on = 0; }
     if (gatherR) for (u16 i = 0; i < 8; i++) { s16 gx, gy; vel(&gx, &gy, (i << 5) + bo.f * 3, gatherR); spr(PX(bo.x) + gx - 4, PX(bo.y) + gy - 4, SZ(1, 1), TA(2, T_DOT)); }
     fogDraw(); gatherDraw(); hitsDraw(); lasers(); drawPups(); drawDuo(); drawSwords(); drawAlice();
     if (bo.kind >= B_SARA) drawBig();
     else if (bo.kind == B_MID && !(bo.hurt && (frame & 1))) spr(PX(bo.x) - 12, PX(bo.y) - 12, SZ(3, 3), TA(2, T_ENEMY + (bo.pat + ((frame >> 3) & 3)) * 9));
-    const bool n7 = stageN == EXTRA; for (Enemy* e = en; e < en + NE; e++) if (e->on && e->pat >= 180) {
-        if (e->cels > 1 && ++e->celF >= e->cframes) { e->celF = 0; if (++e->cel >= e->cels) e->cel = 0; }
-        u16 c = e->pat + e->cel - 180; spr(e->mx - 12, e->my - 12, SZ(3, 3), TA(2, (c >= 28 && n7 ? T_ENEMY2 - 252 : T_ENEMY) + (c << 3) + c));
-    }
+    if (enHi) drawEnemies();
     if (shotHalf) { u16 h = frame & 1; spi = shots_draw(shots + h, (nShots + 1 - h) >> 1, sp, spi, frame & 4, 40); }
     else spi = shots_draw(shots, nShots, sp, spi, frame & 4, 20);
     sp = spBuf + spi;
     drawDarts();
-    for (Item* i = items; i < items + NI; i++) if (i->on) spr(PX(i->x) - 8, PX(i->y) - 8, SZ(2, 2), TA(1, T_ITEM + i->type * 4));
+    for (Item *i = items, *const iE = items + itHi; i < iE; i++) if (i->on) spr(PX(i->x) - 8, PX(i->y) - 8, SZ(2, 2), TA(1, T_ITEM + i->type * 4));
 }
 static bool dotOff;                            // ecran en train de s'eteindre
 static void hitboxSprite(void) {                // point permanent, anneau pulse si une boulette approche
@@ -2249,8 +2275,10 @@ static bool dialog(const Page* p, const u8* mus) {     // vrai si la musique du 
 }
 // Tuiles des boulettes orientees dans le plan A : les familles demandees prennent une des places de 75 tuiles, la plus anciennement utilisee
 static u16 slotMap[3][512]; static u8 slotK[3];
+u32 ktab[(STAR5 << 5) + 1];                     // cases du plan A par type de boulette (famille, direction) : voir bullets.s
+static void ktSet(u16 k) { u32 v = ctx.dtab[k] ? 0x80000000 | ((u32)ctx.dtab[k] & 0xFFFFFF) : 0, d = v ? 32 : 0; v |= 0x01000000UL << k; for (u32 *p = ktab + (k << 5), *e = p + 32; p < e; p++) { *p = v; v += d; } }
 static void slotReset(void) {
-    memset(ctx.dtab, 0, sizeof ctx.dtab); memset(ctx.duse, 0, sizeof ctx.duse); slotK[0] = slotK[1] = slotK[2] = 0xFF; ctx.dtab[CROSS] = fix_map; ctx.dtab[STAR5] = fix_map + 16; ctx.lasN = 0;
+    memset(ctx.dtab, 0, sizeof ctx.dtab); memset(ctx.duse, 0, sizeof ctx.duse); slotK[0] = slotK[1] = slotK[2] = 0xFF; for (u16 k = 0; k < 4; k++) ktSet(k); ctx.dtab[CROSS] = fix_map; ctx.dtab[STAR5] = fix_map + 16; ktab[CROSS << 5] = 0x80000000 | (u32)fix_map; ktab[STAR5 << 5] = 0x80000000 | (u32)(fix_map + 16); ctx.lasN = 0;
 }
 static void exImages(void) { exSet = TRUE; slotReset(); DMA_queueDma(DMA_VRAM, (void*)(dir_tiles + 288), T_DIR * 32, 36 * 16, 2); }
 static void slotUpdate(void) {                  // une famille chargee par image au plus
@@ -2260,10 +2288,10 @@ static void slotUpdate(void) {                  // une famille chargee par image
     u16 b = 0xFF, age = 0;
     for (u16 i = 0; i < n; i++) { u16 a = slotK[i] == 0xFF ? 0xFFFF : (u16)(frame - ctx.duse[slotK[i]].last); if (a > age) { age = a; b = i; } }
     if (b == 0xFF) return;                      // toutes en service
-    if (slotK[b] != 0xFF) ctx.dtab[slotK[b]] = NULL;
+    if (slotK[b] != 0xFF) { ctx.dtab[slotK[b]] = NULL; ktSet(slotK[b]); }
     slotK[b] = want; u16 g = (exSet ? 4 : 0) + want, t = SLOT_T(b); const u16* q = dirk_map + g * 512; u16* d = slotMap[b];
     for (u16 i = 0; i < 512; i++) { u16 v = *q++; *d++ = v ? v + t : 0; }
-    DMA_queueDma(DMA_VRAM, (void*)(dirk_tiles + g * 600), t * 32, 1200, 2); ctx.dtab[want] = slotMap[b];
+    DMA_queueDma(DMA_VRAM, (void*)(dirk_tiles + g * 600), t * 32, 1200, 2); ctx.dtab[want] = slotMap[b]; ktSet(want);
 }
 #include "bomb_data.h"
 #include "bomb.h"
@@ -2318,7 +2346,7 @@ static bool playStage(u16 n) {                  // vrai si le niveau est termine
     const StageRun* R = &runs[n]; points0 = points; graze0 = graze;
     memset(en, 0, sizeof en); memset(items, 0, sizeof items); memset(booms, 0, sizeof booms); memset(gath, 0, sizeof gath); fogClear(); decN = 0; memset(circ, 0, sizeof circ); memset(hits, 0, sizeof hits); memset(spk, 0, sizeof spk); gatherInit(); nShots = 0;
     stageT = 0; bombT = 0; others = 20; bossPhase = 0; paused = 0; over = 0; u16 endT = 0, state = 0, deadT = 0; gatherR = 0;
-    missT = lockT = 0; clearT = pull = 0; dropN = random() & 15; popF = 0; memset(pn, 0, sizeof pn); kills = 0; flash = 0; las.on = lasFz = 0; bo.kind = B_NONE; bo.dying = 0; testJump = 0; seCur = seF = 0; memset(tr, 0, sizeof tr); shield = 0; memset(pup, 0, sizeof pup); pellet = KIND(SMALL, PALE); dlgBase = 0; memset(rib, 0, sizeof rib); memset(ball, 0, sizeof ball); memset(sw, 0, sizeof sw);
+    missT = lockT = 0; clearT = pull = 0; dropN = random() & 15; popF = 0; memset(pn, 0, sizeof pn); pnK = 0; kills = 0; flash = 0; las.on = lasFz = 0; bo.kind = B_NONE; bo.dying = 0; testJump = 0; seCur = seF = 0; memset(tr, 0, sizeof tr); shield = 0; memset(pup, 0, sizeof pup); pellet = KIND(SMALL, PALE); dlgBase = 0; memset(rib, 0, sizeof rib); memset(ball, 0, sizeof ball); memset(sw, 0, sizeof sw);
     ctx.count = ny = 0; ctx.overwritten = 0; dbg[5] = 0; resetPlayer(); hard(); ovBlack(); loadStage(n); ovLoad(); if (!demoN) for (u16 i = 0; i < 3; i++) jLoad(stage_titles[lang][n][i]); ovMode = OV_IN; ovF = 0; dimmed = FALSE; slowMo = shake = 0; VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); shotPhase = 0; slotReset(); VDP_loadTileData(fix_tiles, 1998, sizeof fix_tiles / 32, DMA);
     VDP_loadTileData(chr_tiles + chr * 160, T_SHOT, 20, DMA); VDP_loadTileData(hit_tiles + chr * 64, T_HIT, 8, DMA); VDP_loadTileData(dir_tiles, T_DIR, 36, DMA); exSet = FALSE;
     wave = st0->waves; if (!demoN) mPlay(R->mus); endFrame(); joyOld = joy; lastV = vtimer;      // endFrame : applique les defilements laisses par les menus
@@ -2354,7 +2382,7 @@ static bool playStage(u16 n) {                  // vrai si le niveau est termine
             hard(); if (n != 5) dialog(dlgPage(dlgBase + chr * 2 + 1), NULL); over = 3; endT = 0; lastV = vtimer; stageBonus(n, min(points - points0, 999), graze - graze0, beaten); dimAll(); ovMode = OV_NONE;
             if (lang == JP) { slotReset(); jReset(SLOT_T(0), 0); for (u16 i = 0; i < blN; i++) jLoad(bl[i]); }
         }
-        if (!over && zako) { u8 n = (zako >= 8 ? 80 : 144 - zako * 8) - stageN * 16; if (n > 144 || n < 4) n = 4; if (stageT % n == 0) addDream(1); }   // regle de TH05 : de plus en plus vite d'un niveau a l'autre
+        if (!over && zako) { u8 n = (zako >= 8 ? 80 : 144 - zako * 8) - stageN * 16; if (n > 144 || n < 4) n = 4; if (modu(stageT, n) == 0) addDream(1); }   // regle de TH05 : de plus en plus vite d'un niveau a l'autre
         dotOff = ovMode >= OV_OUT; map_clear(MAPROW0); bombPic();
         runBullets(); pnDraw(); popDraw(); decDraw(); circDraw(); hitboxSprite();
         if (ctx.graze && !over && !inv && graze - graze0 < 999) { ctx.graze = min(ctx.graze, 999 - (graze - graze0)); graze += ctx.graze; for (u16 i = min(ctx.graze, 2) * 2; i--;) spark(FX(px), FX(py), rnd(), 0); PTS(mulu(ctx.graze, stageN == EXTRA ? 500 : RK(25, 50, 100, 200))); }

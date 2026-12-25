@@ -40,7 +40,7 @@ and texts are converted from the original files by Python scripts.
 | `megadrive/gen/` | converters: graphics, endings, texts, music (PMD → XGM2), sound effects |
 | `megadrive/gen/lang/` | French, Spanish and Portuguese translations |
 | `megadrive/gen/pilote/` | modified XGM2 sound driver |
-| `megadrive/src/` | the game (SGDK): `main.c`, bullet engine `bullets.s`, player shots `shots.s`, Extra stage, endings, menus |
+| `megadrive/src/` | the game (SGDK): `main.c`, bullet engine `bullets.s`, enemies `enemies.s`, player shots `shots.s`, Extra stage, endings, menus |
 | `megadrive/test/` | automated tests in BizHawk (every boss, stage, ending, menu and language) |
 
 Detailed technical notes, including every known difference from the original, are in [`megadrive/README.md`](megadrive/README.md) (in French).
@@ -98,7 +98,7 @@ niveaux, musiques et textes sont convertis depuis les fichiers d'origine par des
 | `megadrive/gen/` | convertisseurs : graphismes, fins, textes, musiques (PMD → XGM2), bruitages |
 | `megadrive/gen/lang/` | traductions française, espagnole et portugaise |
 | `megadrive/gen/pilote/` | pilote sonore XGM2 modifié |
-| `megadrive/src/` | le jeu (SGDK) : `main.c`, moteur de boulettes `bullets.s`, tirs du joueur `shots.s`, Extra, fins, menus |
+| `megadrive/src/` | le jeu (SGDK) : `main.c`, moteur de boulettes `bullets.s`, ennemis `enemies.s`, tirs du joueur `shots.s`, Extra, fins, menus |
 | `megadrive/test/` | essais automatiques dans BizHawk (tous les boss, niveaux, fins, menus et langues) |
 
 Les notes techniques détaillées, avec toutes les différences connues par rapport à l'original, sont dans [`megadrive/README.md`](megadrive/README.md).

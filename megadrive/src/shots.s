@@ -108,9 +108,11 @@ shots_draw:                         // u16 shots_draw(Shot* s, u16 n, VDPSprite*
     move.l  8(%sp),%d0
     move.l  12(%sp),%a1
     move.l  16(%sp),%d1
-    movem.l %d2-%d5/%a2,-(%sp)
-    move.l  40(%sp),%d3             // decalage d'image
-    move.l  44(%sp),%a2             // pas : 20 ou 40 octets
+    movem.l %d2-%d6/%a2-%a3,-(%sp)
+    move.l  48(%sp),%d3             // decalage d'image
+    move.l  52(%sp),%a2             // pas : 20 ou 40 octets
+    lea     xy_tab+18,%a3           // position -> coordonnee de sprite, voir bullets.s
+    move.w  #0xFFC0,%d6
     move.w  #0x8000,%d4
     move.w  #0x0500,%d5
     bra.s   2f
@@ -120,9 +122,8 @@ shots_draw:                         // u16 shots_draw(Shot* s, u16 n, VDPSprite*
     cmp.w   #80,%d1
     bcc.s   4f
     addq.w  #1,%d1
-    lsr.w   #6,%d2
-    add.w   #116,%d2
-    move.w  %d2,(%a1)+
+    and.w   %d6,%d2
+    move.w  (%a3,%d2.w),(%a1)+
     move.w  %d5,%d2
     or.w    %d1,%d2
     move.w  %d2,(%a1)+
@@ -130,11 +131,10 @@ shots_draw:                         // u16 shots_draw(Shot* s, u16 n, VDPSprite*
     add.w   %d3,%d2
     move.w  %d2,(%a1)+
     move.w  (%a0),%d2
-    lsr.w   #6,%d2
-    add.w   #116,%d2
-    move.w  %d2,(%a1)+
+    and.w   %d6,%d2
+    move.w  (%a3,%d2.w),(%a1)+
 3:  adda.l  %a2,%a0
 2:  dbra    %d0,1b
 4:  move.w  %d1,%d0
-    movem.l (%sp)+,%d2-%d5/%a2
+    movem.l (%sp)+,%d2-%d6/%a2-%a3
     rts

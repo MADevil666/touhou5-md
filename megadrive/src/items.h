@@ -10,17 +10,21 @@ static char popS[20]; static u8 popN, popF; static u32 popV;
 static void popup(const char* s, u32 v) { if (popF && popF < 64) return; popN = strlen(s); memcpy(popS, s, popN + 1); popV = v; popF = 1; }
 // ------------------------------------------------------------------ valeurs affichees (deux chiffres par tuile, dans le plan des boulettes)
 #define NPN 56
-typedef struct { u8 t, n, yel; s16 x, y; u8 d[3]; } Pnum; static Pnum pn[NPN]; static u8 pnI;
+typedef struct { u8 t, n, yel; s16 x, y; u8 d[3]; } Pnum; static Pnum pn[NPN]; static u8 pnI; static u16 pnK;      // pnK valeurs vivantes, juste avant pnI : elles durent toutes 36 images
 static void points10(s16 X, s16 Y, u16 v, bool yel) {          // v en dizaines
-    Pnum* p = &pn[pnI]; if (++pnI >= NPN) pnI = 0;
+    Pnum* p = &pn[pnI]; if (++pnI >= NPN) pnI = 0; if (!p->t) pnK++;
     u16 q = v / 10; u8 b[3]; u16 n = 0; b[n++] = (v - q * 10) * 10; while (q) { u16 h = q / 100; b[n++] = q - h * 100; q = h; }
     p->n = n; if (n > 1 && b[n - 1] < 10) p->d[0] = 100 + b[n - 1]; else p->d[0] = b[n - 1];
     for (u16 i = 1; i < n; i++) p->d[i] = b[n - 1 - i];
     p->t = 36; p->yel = yel; p->x = PX(X) - n * 4 + 4; p->y = PX(Y);
 }
 static void pnDraw(void) {
-    for (Pnum* p = pn; p < pn + NPN; p++) if (p->t) {
-        u16 a = 36 - p->t--; s16 r = (p->y - (a < 24 ? 0 : (a - 24) * 7 / 24)) >> 3, c = p->x >> 3; if ((u16)r >= 28) continue;
+    static const u8 UP[12] = {0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3};        // k * 7 / 24
+    if (!pnK) return;
+    const u16 w = pnK > pnI ? pnK - pnI : 0; Pnum *p = w ? pn : pn + pnI - pnK, *z = pn + pnI;     // meme ordre qu'un parcours complet : [0, pnI[ puis la fin du tableau
+    for (u16 half = 0; half < 2; half++, p = pn + NPN - w, z = pn + NPN) for (; p < z; p++) if (p->t) {
+        if (p->t == 1) pnK--;
+        u16 a = 36 - p->t--; s16 r = (p->y - (a < 24 ? 0 : UP[a - 24])) >> 3, c = p->x >> 3; if ((u16)r >= 28) continue;
         u16* m = MAPROW0 + (r + 1) * 32 + c, at = 0x8000 | (p->yel ? 3 << 13 : 0);
         for (u16 i = 0; i < p->n; i++, c++, m++) if ((u16)c < 28 && !*m) *m = at + T_NUM + p->d[i];
     }
@@ -32,7 +36,7 @@ static void bonusUnits(u16 n, u16 unit, s16 X, s16 Y) {        // n nombres jaun
 // ------------------------------------------------------------------ objets
 static void drop(s16 X, s16 Y, u8 type) {
     if (pull && (type < I_BIGPOWER)) type = I_POWER;
-    for (Item* i = items; i < items + NI; i++) if (!i->on) { *i = (Item){X, Y, 0, -SP(3), type, 1}; res.spawned++; return; }
+    for (Item* i = items; i < items + NI; i++) if (!i->on) { *i = (Item){X, Y, 0, -SP(3), type, 1}; if (i - items >= itHi) itHi = i - items + 1; res.spawned++; return; }
 }
 static u8 dropN;                                // tire au hasard au debut de chaque niveau
 static void dropNext(s16 X, s16 Y) {            // un ennemi sur deux, selon la table ENEMY_DROPS ; toujours P pendant une bombe
@@ -44,7 +48,7 @@ static void dropNext(s16 X, s16 Y) {            // un ennemi sur deux, selon la 
 static void missDrops(void) {                   // cinq objets projetes a la mort ; pleine puissance si c'etait la derniere vie
     static const s8 V[3][2][5] = {{{-48, -56, -64, -72, -80}, {0, 12, 24, 36, 48}}, {{-48, -56, -64, -56, -48}, {-24, -12, 0, 12, 24}}, {{-48, -56, -64, -72, -80}, {0, -12, -24, -36, -48}}};
     u16 big = random() % 5, f = px < 75 ? 0 : px <= 149 ? 1 : 2, k = 0; s16 X = mul16(px, 7022) >> 8, Y = mul16(py, 7022) >> 8;
-    for (Item* i = items; i < items + NI && k < 5; i++) if (!i->on) { *i = (Item){X, Y, V[f][1][k], V[f][0][k], !lives ? I_FULLPOWER : k == big ? I_BIGPOWER : random() & 8 ? I_POINT : I_POWER, 1}; res.spawned++; k++; }
+    for (Item* i = items; i < items + NI && k < 5; i++) if (!i->on) { *i = (Item){X, Y, V[f][1][k], V[f][0][k], !lives ? I_FULLPOWER : k == big ? I_BIGPOWER : random() & 8 ? I_POINT : I_POWER, 1}; if (i - items >= itHi) itHi = i - items + 1; res.spawned++; k++; }
 }
 static void clearSoon(void) { if (clearT < 20) clearT = 20; }
 static void wipe(u16 units) { decN = 0; if (units) decStart(); PTS(mulu(NBUL, units)); ctx.count = 0; ny = 0; fogClear(); dartsEnd(); }
@@ -90,7 +94,8 @@ static void collect(Item* i) {
 }
 static void itemsUpdate(void) {
     s16 X = mul16(px, 7022) >> 8, Y = mul16(py, 7022) >> 8;
-    for (Item* i = items; i < items + NI; i++) if (i->on) {
+    while (itHi && !items[itHi - 1].on) itHi--;
+    for (Item *i = items, *const iE = items + itHi; i < iE; i++) if (i->on) {
         if (pull) { vel(&i->vx, &i->vy, angleTo(X - i->x, Y - i->y), SP(10)); i->on = 2; } else if (i->on == 2) { i->vx = i->vy = 0; i->on = 1; }
         i->x += i->vx; i->y += i->vy;
         if (i->x <= -SP(8) || i->x >= SP(392) || i->y >= SP(376)) {      // perdu

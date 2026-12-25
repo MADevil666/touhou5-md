@@ -2,7 +2,9 @@
 // En 10.6, ((y&7)<<6 | (x&7)<<3) et l'offset de cellule sortent de simples AND/decalages.
 // bullet_tab, 1re moitie : 4 mots par decalage (HG HD BG BD)
 //             2e moitie  : { routine*40, attribut sprite, 0, 0 } ; la routine depend des cellules couvertes
-// Registres : a0 boulette, a1 carte, a2 table, a3 cellule, a4 entree, a5 px, a6 sprite libre, d6 nb sprites, d7 compteur
+// Registres : a0 boulette, a1 carte, a2 table, a3 cellule, a4 entree, a5 xy_tab, a6 sprite libre, d6 px, d7 compteur (mot haut : nb de sprites, lu apres un swap)
+// xy_tab : pour chaque pixel v (pas de 64 octets, donc position 10.6 & 0xFFC0) : { decalage dans la cellule, colonne*2 }, { idem en y, ligne*64 },
+//   puis pour une image centree 2 pixels plus loin, au pas de 4 : { demi-cellule*8, colonne*2 }, { demi-cellule*16, ligne*64 }, puis v+120 et v+116 (coordonnees de sprite)
 #include "gfx_data_asm.h"
     .text
     .align 2
@@ -33,17 +35,19 @@ bullets_run:                        // utilise la variable globale ctx
     movem.l %d2-%d7/%a2-%a6,-(%sp)
     lea     ctx,%a4
     move.l  (%a4),%a0
+    move.w  C_SATI(%a4),%d7
+    swap    %d7
     move.w  C_COUNT(%a4),%d7
     move.w  %d7,%d0
     mulu.w  #10,%d0
     lea     (%a0,%d0.l),%a1
     move.l  %a1,C_END(%a4)
-    move.w  6(%a4),%a5
+    move.w  6(%a4),%d6
+    lea     xy_tab,%a5
     move.l  14(%a4),%a1
     move.l  C_SAT(%a4),%a6
-    move.w  C_SATI(%a4),%d6
     move.w  #LIM,%d4
-    move.w  #0xFFC0,%d5
+    move.l  #0xFFC0,%d5             // mot haut : familles de kunais posees dans le plan A (bits 24 a 27 de ktab), rendu a la fin
     lea     bullet_tab,%a2
     move.w  C_SATM(%a4),%d0
     sub.w   #14,%d0                 // reserve pour les boulettes rondes qui se chevauchent
@@ -54,40 +58,44 @@ bullets_run:                        // utilise la variable globale ctx
     dbra    %d7,.Lloop
 .Ldone:
     move.l  %a6,ctx+C_SAT
-    move.w  %d6,ctx+C_SATI
+    swap    %d7
+    move.w  %d7,ctx+C_SATI
+    lea     ctx+C_DUSE,%a0          // familles en service
+    .irp k,0,1,2,3
+    btst    #24+\k,%d5
+    beq.s   1f
+    move.w  %d4,4*\k(%a0)
+1:
+    .endr
     movem.l (%sp)+,%d2-%d7/%a2-%a6
     rts
 
+.Lk:bra     .Lkill                  // relais : branchements courts dans la boucle
+.Ln:bra     .Lnear
+.Ld:bra     .Ldir
 .Lloop:
     movem.w (%a0)+,%d0-%d3
     add.w   %d2,%d0
     add.w   %d3,%d1
     cmp.w   %d4,%d0
-    bcc     .Lkill
+    bcc.s   .Lk
     cmp.w   %d4,%d1
-    bcc     .Lkill
+    bcc.s   .Lk
     movem.w %d0-%d1,-8(%a0)
     move.w  %d0,%d2
-    sub.w   %a5,%d2
+    sub.w   %d6,%d2
     cmp.w   #NEAR,%d2
-    bcs     .Lnear
+    bcs.s   .Ln
 .Lfar:
     move.w  (%a0)+,%d3
-    bmi     .Ldir                   // boulette orientee
-    lsr.w   #3,%d0
-    and.w   #0x38,%d0
+    bmi.s   .Ld                     // boulette orientee
+    and.w   %d5,%d0
+    move.l  (%a5,%d0.w),%d0
+    and.w   %d5,%d1
+    add.l   4(%a5,%d1.w),%d0        // decalage dans la cellule : adresse de la cellule
+    lea     (%a1,%d0.w),%a3
+    swap    %d0
     add.w   %d3,%d0
-    move.w  %d1,%d3
-    and.w   #0x1C0,%d3
-    add.w   %d3,%d0
-    lsr.w   #3,%d1
-    and.w   %d5,%d1                 // ligne*64
-    moveq   #0,%d2
-    move.b  -10(%a0),%d2            // x>>8
-    and.w   #0xFE,%d2               // colonne*2
-    add.w   %d2,%d1
-    lea     (%a1,%d1.w),%a3
-.Ltile:
     lea     (%a2,%d0.w),%a4
     move.w  BTAB2(%a4),%d1
     jmp     .Lh(%pc,%d1.w)
@@ -128,8 +136,8 @@ bullets_run:                        // utilise la variable globale ctx
     move.l  (%a3),%d0
     or.l    64(%a3),%d0
     bne.s   9f
-    move.l  (%a4),(%a3)
-    move.l  4(%a4),64(%a3)
+    move.l  (%a4)+,(%a3)
+    move.l  (%a4),64(%a3)
     dbra    %d7,.Lloop
     bra     .Ldone
 9:  bra     .Lconflict
@@ -166,6 +174,7 @@ bullets_run:                        // utilise la variable globale ctx
 9:  bra     .Lconflict
     .balign 4
 .Lfull:
+    swap    %d7
     addq.w  #1,ctx+C_OVER
     jmp     .Lw(%pc,%d1.w)
     .balign 4
@@ -212,19 +221,19 @@ bullets_run:                        // utilise la variable globale ctx
 
 // vrai conflit : la boulette part en sprite materiel s'il en reste, sinon elle ecrase
 .Lconflict:
-    cmp.w   ctx+C_SATM,%d6
+    swap    %d7
+    cmp.w   ctx+C_SATM,%d7
     bcc     .Lfull
-    addq.w  #1,%d6
+    addq.w  #1,%d7
     move.w  -8(%a0),%d0
-    lsr.w   #6,%d0
-    add.w   #120,%d0
-    move.w  %d0,(%a6)+              // y
-    move.w  %d6,(%a6)+              // taille 1x1, lien = suivant
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+    // y
+    move.w  %d7,(%a6)+              // taille 1x1, lien = suivant
+    swap    %d7
     move.w  BTAB2+2(%a4),(%a6)+     // attribut precalcule
     move.w  -10(%a0),%d0
-    lsr.w   #6,%d0
-    add.w   #120,%d0
-    move.w  %d0,(%a6)+              // x
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+    // x
     dbra    %d7,.Lloop
     bra     .Ldone
 
@@ -234,19 +243,18 @@ bullets_run:                        // utilise la variable globale ctx
     cmp.w   #0x8200,%d3
     bcc.s   .Lautre
 .Lkun:
-    cmp.w   ctx+C_DLIM,%d6
+    swap    %d7
+    cmp.w   ctx+C_DLIM,%d7
     bcc     .Lplan
-    addq.w  #1,%d6
-    move.w  #120,%d2
-    lsr.w   #6,%d1
-    add.w   %d2,%d1
-    move.w  %d1,(%a6)+
-    move.w  %d6,(%a6)+
-1:  lea     dir_tab+32768,%a4
+    addq.w  #1,%d7
+    and.w   %d5,%d1
+    move.w  16(%a5,%d1.w),(%a6)+
+    move.w  %d7,(%a6)+
+    swap    %d7
+    lea     dir_tab+32768,%a4
     move.w  (%a4,%d3.w),(%a6)+
-    lsr.w   #6,%d0
-    add.w   %d2,%d0
-    move.w  %d0,(%a6)+
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
 .Linv:
     dbra    %d7,.Lloop
     bra     .Ldone
@@ -257,47 +265,27 @@ bullets_run:                        // utilise la variable globale ctx
     bcc.s   .Linv                   // troncon intercalaire de laser : seulement dangereux
     addq.w  #1,ctx+C_LASN
     moveq   #14,%d2
-    add.w   %d6,%d2
+    swap    %d7
+    add.w   %d7,%d2
     cmp.w   ctx+C_SATM,%d2
     bcc     .Llplan
-    addq.w  #1,%d6
-    moveq   #116,%d2                // laser : sprite 16x16
-    lsr.w   #6,%d1
-    add.w   %d2,%d1
-    move.w  %d1,(%a6)+
-    move.w  %d6,%d1
+    addq.w  #1,%d7
+    and.w   %d5,%d1                 // laser : sprite 16x16
+    move.w  18(%a5,%d1.w),(%a6)+
+    move.w  %d7,%d1
     or.w    #0x0500,%d1
     move.w  %d1,(%a6)+
-    bra.s   1b
+    swap    %d7
+    lea     dir_tab+32768,%a4
+    move.w  (%a4,%d3.w),(%a6)+
+    and.w   %d5,%d0
+    move.w  18(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Lloop
+    bra     .Ldone
 
 .Lplan:
-    move.w  %d3,%d2
-    lsr.w   #5,%d2
-    and.w   #0x3C,%d2               // famille*4
-    lea     ctx+C_DTAB,%a3
-    adda.w  %d2,%a3
-    move.w  %d4,C_DUSE-C_DTAB(%a3)  // famille en service
-    move.l  (%a3),%d2
-    beq     .Lbloc                  // tuiles pas encore chargees
-    move.l  %d2,%a4
-    and.w   #0x7C,%d3
-    lsl.w   #3,%d3                  // direction*32 octets
-    move.w  #128,%d2
-    add.w   %d2,%d0
-    btst    #8,%d0
-    beq.s   1f
-    addq.w  #8,%d3
-1:  add.w   %d2,%d1
-    btst    #8,%d1
-    beq.s   1f
-    add.w   #16,%d3
-1:  adda.w  %d3,%a4
-    lsr.w   #3,%d1
-    and.w   %d5,%d1
-    lsr.w   #8,%d0
-    and.w   #0xFE,%d0
-    add.w   %d1,%d0
-    lea     (%a1,%d0.w),%a3
+    swap    %d7
+    bra     .Mdeb
 .Lquatre:                           // jamais par-dessus une autre boulette
     move.l  (%a3),%d0
     or.l    64(%a3),%d0
@@ -329,6 +317,80 @@ bullets_run:                        // utilise la variable globale ctx
     move.w  %d0,66(%a3)
 1:  dbra    %d7,.Lloop
     bra     .Ldone
+
+// Plus de sprite pour les kunais, croix et etoiles (le compte ne fait que monter) : boucle a part, droit vers le plan A. a2 = ktab+32768 ; tout le reste repart dans la boucle ordinaire
+// ktab, par type : bit 31 = tuiles chargees, bits 24 a 27 = famille, puis l'adresse des quatre cases (l'octet haut est ignore par le 68000)
+.Mn:move.w  %d1,%d3
+    sub.w   ctx+C_PY,%d3
+    cmp.w   #NEAR,%d3
+    bcc.s   .Mfar
+    lea     bullet_tab,%a2
+    bra     .Lnear
+.Mk:lea     bullet_tab,%a2
+    bra     .Lkill
+.Mautre:
+    cmp.w   #0x8480,%d3             // croix, etoile ; sinon ronde ou laser
+    bcc.s   .Mpose
+    lea     bullet_tab,%a2
+    subq.l  #2,%a0
+    bra     .Lfar
+.Mbloc:
+    clr.w   %d2
+    or.l    %d2,%d5
+    lea     bullet_tab,%a2
+    bra     .Lbloc
+.Mdeb:
+    lea     ktab+32768,%a2
+    bra.s   .Mpose
+.Mloop:
+    movem.w (%a0)+,%d0-%d3
+    add.w   %d2,%d0
+    add.w   %d3,%d1
+    cmp.w   %d4,%d0
+    bcc.s   .Mk
+    cmp.w   %d4,%d1
+    bcc.s   .Mk
+    movem.w %d0-%d1,-8(%a0)
+    move.w  %d0,%d2
+    sub.w   %d6,%d2
+    cmp.w   #NEAR,%d2
+    bcs.s   .Mn
+.Mfar:
+    move.w  (%a0)+,%d3
+    cmp.w   #0x8200,%d3
+    bge.s   .Mautre                 // compare signe
+.Mpose:
+    move.l  (%a2,%d3.w),%d2
+    bpl.s   .Mbloc
+    move.l  %d2,%a4
+    clr.w   %d2
+    or.l    %d2,%d5
+    and.w   %d5,%d0
+    move.l  8(%a5,%d0.w),%d0
+    and.w   %d5,%d1
+    add.l   12(%a5,%d1.w),%d0
+    lea     (%a1,%d0.w),%a3
+    swap    %d0
+    adda.w  %d0,%a4
+    move.l  (%a3),%d0
+    or.l    64(%a3),%d0
+    bne.s   .Mpris
+    move.l  (%a4)+,(%a3)
+    move.l  (%a4),64(%a3)
+    dbra    %d7,.Mloop
+    bra     .Ldone
+.Mpris:
+    .irp o,0,2,64,66
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    tst.w   \o(%a3)
+    bne.s   1f
+    move.w  %d0,\o(%a3)
+1:
+    .endr
+    dbra    %d7,.Mloop
+    bra     .Ldone
+
 .Lbloc:                             // une image ou deux, le temps du chargement : tuile entiere au pas de 8 pixels
     lea     dir_tab+32768,%a4
     adda.w  %d3,%a4
@@ -343,11 +405,11 @@ bullets_run:                        // utilise la variable globale ctx
     dbra    %d7,.Lloop
     bra     .Ldone
 .Llplan:
-    lsr.w   #3,%d1
+    swap    %d7
+    and.w   %d5,%d0
+    move.l  (%a5,%d0.w),%d0
     and.w   %d5,%d1
-    lsr.w   #8,%d0
-    and.w   #0xFE,%d0
-    add.w   %d1,%d0
+    add.l   4(%a5,%d1.w),%d0
     lea     (%a1,%d0.w),%a3
     and.w   #0x1FC,%d3
     add.w   %d3,%d3
@@ -393,6 +455,68 @@ bullets_run:                        // utilise la variable globale ctx
     addq.w  #1,ctx+C_GRZ
     bra     .Lfar
 
+// u32 young_fast(Bullet* b, Young* q, u32 n) : une boulette sur deux en descendant, tant que rien de special n'arrive.
+// Rend 0, ou le nombre restant, celle qui arrete comprise ; mot haut = 1 : deja avancee, elle sort de l'ecran
+    .globl young_fast
+young_fast:
+    move.l  4(%sp),%a0
+    move.l  8(%sp),%a1
+    move.l  12(%sp),%d0
+    movem.l %d2-%d7/%a2,-(%sp)
+    move.w  %d0,%d6
+    subq.w  #1,%d6
+    moveq   #1,%d7
+    move.w  #LIM,%a2
+1:  move.b  8(%a1),%d0
+    subq.b  #2,%d0
+    bls.s   7f                      // vitesse finale atteinte
+    move.b  9(%a1),%d1
+    beq.s   4f
+    cmp.b   #2,%d1
+    beq.s   7f                      // rebond
+    move.b  %d0,8(%a1)
+    movem.w (%a1),%d2-%d5
+    sub.w   %d4,%d2
+    sub.w   %d5,%d3
+    movem.w %d2-%d3,(%a1)
+    movem.w (%a0),%d0-%d1/%d4
+    asr.w   #4,%d2
+    asr.w   #4,%d3
+    and.w   #-2,%d2
+    and.w   %d7,%d4
+    or.w    %d4,%d2
+    movem.w %d2-%d3,4(%a0)
+2:  add.w   %d2,%d2
+    add.w   %d2,%d0
+    cmp.w   %a2,%d0
+    bcc.s   6f
+    add.w   %d3,%d3
+    add.w   %d3,%d1
+    cmp.w   %a2,%d1
+    bcc.s   6f
+    lea     -20(%a0),%a0
+    lea     -24(%a1),%a1
+    dbra    %d6,1b
+    moveq   #0,%d0
+    bra.s   8f
+4:  move.b  %d0,8(%a1)              // ralentissement au depart : une fois sur deux
+    move.w  %d0,%d5
+    movem.w (%a0),%d0-%d3
+    btst    #1,%d5
+    bne.s   2b
+    sub.w   4(%a1),%d2
+    sub.w   6(%a1),%d3
+    movem.w %d2-%d3,4(%a0)
+    bra.s   2b
+6:  moveq   #1,%d0
+    bra.s   9f
+7:  moveq   #0,%d0
+9:  swap    %d0
+    addq.w  #1,%d6
+    move.w  %d6,%d0
+8:  movem.l (%sp)+,%d2-%d7/%a2
+    rts
+
 // efface 30 lignes de 32 cellules (1920 octets)
     .globl map_clear
 map_clear:
@@ -411,8 +535,36 @@ map_clear:
     move.l  %d0,%a3
     move.l  %d0,%a4
     move.l  %d0,%a5
-    moveq   #39,%d7
-1:  movem.l %d0-%d6/%a1-%a5,-(%a0)
-    dbra    %d7,1b
+    .rept 40
+    movem.l %d0-%d6/%a1-%a5,-(%a0)
+    .endr
     movem.l (%sp)+,%d2-%d7/%a2-%a6
     rts
+
+    .section .rodata.xy_tab,"a"
+    .align 2
+    .globl xy_tab
+xy_tab:
+    .set v,0
+    .rept 232
+    .word (v&7)*8, (v>>3)*2, (v&7)*64, (v>>3)*64
+    .word ((v+2)>>2&1)*8, ((v+2)>>3)*2, ((v+2)>>2&1)*16, ((v+2)>>3)*64, v+120, v+116
+    .space 44
+    .set v,v+1
+    .endr
+
+// points des cercles : colonne ou ligne d'ecran -> decalage de la case dans la carte, et retournement de la tuile (bits 11 et 12)
+    .globl cx_tab
+    .globl cy_tab
+cx_tab:
+    .set v,0
+    .rept 224
+    .word (v>>3)*2 | (v&4)<<9
+    .set v,v+1
+    .endr
+cy_tab:
+    .set v,0
+    .rept 224
+    .word (v&0xF8)<<3 | (v&4)<<10
+    .set v,v+1
+    .endr

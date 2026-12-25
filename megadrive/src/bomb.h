@@ -45,7 +45,7 @@ static void bombPic(void) {                     // une fois par image, plan A de
     if (!bombT && !pic) return;
     const u16 T = charas[chr].bombT, e = charas[chr].bombPull, f = bombT ? T - bombT - 1 : T; const bool lent = chr == REIMU || chr == YUUKA;
     if (lent && f < 27) { volet(f >> 1); return; }
-    if (!pic) { pic = P_LOAD; picStep = 0; slotK[0] = slotK[1] = slotK[2] = 0xFF; for (u16 i = 0; i < 4; i++) ctx.dtab[i] = NULL; }
+    if (!pic) { pic = P_LOAD; picStep = 0; slotK[0] = slotK[1] = slotK[2] = 0xFF; for (u16 i = 0; i < 4; i++) { ctx.dtab[i] = NULL; ktSet(i); } }
     if (pic == P_LOAD) {
         cover(); u16 o = picStep++ * P_CHUNK, n = BP[chr].n;
         if (o < n) { DMA_queueDma(DMA_VRAM, (void*)(BP[chr].t + o * 8), (T_STAGE + o) * 32, min(n - o, P_CHUNK) * 16, 2); if (o + P_CHUNK < n || BP[chr].nf > 40) return; }

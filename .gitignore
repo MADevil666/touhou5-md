@@ -49,6 +49,7 @@
 !/megadrive/src/bullets.s
 !/megadrive/src/drv_xgm2.s
 !/megadrive/src/ending.h
+!/megadrive/src/enemies.s
 !/megadrive/src/extra.h
 !/megadrive/src/items.h
 !/megadrive/src/lang.h
