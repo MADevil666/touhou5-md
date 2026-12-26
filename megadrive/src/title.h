@@ -10,30 +10,42 @@ static void tSprites(void) {
 static void tMap(const u16* m, u16 t, u16 r0, u16 r1) { static u16 row[40]; for (u16 y = r0; y < r1; y++) { for (u16 x = 0; x < 40; x++) { u16 v = *m++; row[x] = (v & 0xE000) | ((v & 0x1FFF) + t); } DMA_doDma(DMA_VRAM, row, VR_B + y * 128, 40, 2); } }
 
 // ------------------------------------------------------------------ ZUN Soft : etincelles qui eclatent sur le logo (170 pas de 2 images)
-typedef struct { s16 x, y, vx, vy; u8 age, set, life; } Spark; static Spark fwk[96];
+typedef struct { s16 x, y, vx, vy; u8 age, set, life, seul; } Spark;      // 256 comme TH05, dans ePix ; seul : la premiere de sa gerbe, seule dessinee tant qu'elles sont immobiles au meme point
+#define fwk ((Spark*)ePix)
+#define NSPARK 256
 static void fireAdd(u16 x, u16 y, u16 n, u8 set) {
-    for (Spark* p = fwk; p < fwk + 96 && n; p++) if (!p->life) { u8 a = rnd(); vel(&p->vx, &p->vy, a, 64 + random() % 224); p->x = x << 4; p->y = y << 4; p->age = 0; p->life = 40; p->set = set; n--; }
+    u8 un = 1; for (Spark* p = fwk; p < fwk + NSPARK && n; p++) if (!p->life) { p->seul = un; un = 0; u8 a = rnd(); vel(&p->vx, &p->vy, a, 64 + random() % 224); p->vx >>= 1; p->vy = mul16(p->vy, 143) >> 8; p->x = x << 4; p->y = mulu(y, 143) >> 3;      // hauteur a l'echelle de l'ecran (224 / 400)
+        p->age = 0; p->life = 40; p->set = set; n--; }
+}
+static __attribute__((optimize("O2"))) u16 fireDraw(u16 h, bool foule) {      // un balayage : avance les etincelles, renvoie le nombre de celles qui volent a l'ecran
+    u16 vis = 0, n = 0; VDPSprite* q = vdpSpriteCache;
+    for (Spark *p = fwk, *e = fwk + NSPARK; p < e; p++) if (p->life) {      // immobiles 16 pas, puis elles s'ecartent
+        if (!h) { p->age++; if (!--p->life) continue; if (p->age == 16 && p->seul) se(SE_BLAST); }
+        if (p->age < 16) { if (!p->seul) continue; } else { p->x += p->vx; p->y += p->vy; }
+        s16 x = p->x >> 5, y = p->y >> 5; if ((u16)(x + 11) > 342 || (u16)(y + 11) > 246) continue;
+        if (p->age >= 16 && (++vis & 1) == h && foule) continue;      // trop pour 80 sprites : une moitie a chaque balayage
+        if (n >= 80) continue;
+        u16 c = p->age >> 2, g = p->set ? 50 : 0; if (c > 9) c = 9; n++;
+        if (c < 8) { q->y = y + 120; ((u16*)q)[1] = (SZ(2, 2) << 8) | n; q->attribut = TA(1 + p->set, T_LAB + g + (c << 2)); q->x = x + 120; }
+        else { q->y = y + 116; ((u16*)q)[1] = (SZ(3, 3) << 8) | n; q->attribut = TA(1 + p->set, T_LAB + g + (c == 8 ? 32 : 41)); q->x = x + 116; }
+        q++;
+    }
+    sp = q; spi = n; return vis;
 }
 static void zunSoft(void) {
-    static const struct { u8 f; u16 x, y; u8 n, set; } E[] = {{0, 180, 180, 20, 0}, {16, 460, 220, 20, 1}, {24, 220, 160, 20, 0}, {32, 380, 240, 20, 1}, {40, 200, 190, 20, 0}, {44, 340, 200, 20, 1}, {48, 280, 170, 20, 0}, {52, 380, 260, 20, 1}, {56, 200, 190, 20, 0}, {60, 440, 210, 20, 1}, {64, 320, 200, 40, 0}, {68, 320, 200, 40, 1}};
-    XGM2_stop(); endScreen(FALSE); VDP_setEnable(TRUE); memset(fwk, 0, sizeof fwk); sp = vdpSpriteCache; spi = 0; tSprites();
+    static const struct { u8 f; u16 x, y; u8 n, set; } E[] = {{0, 180, 180, 20, 0}, {16, 460, 220, 20, 1}, {24, 220, 160, 20, 0}, {32, 380, 240, 20, 1}, {40, 200, 190, 20, 0}, {44, 340, 200, 20, 1}, {48, 280, 170, 20, 0}, {52, 380, 260, 20, 1}, {56, 200, 190, 20, 0}, {60, 440, 210, 20, 1}, {64, 320, 200, 64, 0}, {68, 320, 200, 64, 1}};
+    XGM2_stop(); endScreen(FALSE); VDP_setEnable(TRUE); memset(fwk, 0, sizeof(Spark) * NSPARK); sp = vdpSpriteCache; spi = 0; tSprites();
     VDP_loadTileData(zun_tiles, T_PIC, N_ZUN, DMA); VDP_loadTileData(fire_tiles, T_LAB, N_FIRE, DMA); tMap(zun_map, T_PIC, 0, 28);
-    memcpy(ePal, zun_pal, 96); for (u16 i = 16; i < 48; i++) eBuf[i] = ePal[i];
+    memcpy(ePal, zun_pal, 96); for (u16 i = 0; i < 48; i++) eBuf[i] = 0; eBuf[17] = ePal[17]; eBuf[33] = ePal[33];      // les etincelles sortent du noir avec le logo ; seul leur blanc (couleur 15 d'origine, ici 1) est visible des le debut
     for (u16 i = 48; i < 64; i++) ePal[i] = eBuf[i] = 0;
     plainFont(); eText(BG_A, "Megadrive Port : MADevil", 3, 8, 26);          // palette 3, en fondu avec le logo
-    lastV = vtimer; seCur = seF = 0; mPlay(mus_logo); u16 k = 0, out = 0; dbg[7] = 0xA000; joyOld = joy = 0xFFFF;
-    for (u16 f = 0; f < 170 && out < 9; f++) {
+    lastV = vtimer; seCur = seF = 0; mPlay(mus_logo); u16 k = 0, out = 0; bool foule = FALSE; dbg[7] = 0xA000; joyOld = joy = 0xFFFF;
+    for (u16 f = 0; f < 178 && out < 9; f++) {
         for (u16 i = 0; i < 12; i++) if (E[i].f == f) fireAdd(E[i].x, E[i].y, E[i].n, E[i].set);
         for (u16 h = 0; h < 2; h++) {
-            if (f >= 16 && !h) { u16 q = out ? 8 - out : min(8, (f - 16) >> 3); if (f > 150 && !out) q = (170 - f) * 8 / 20; if (q != k || out) { k = q; for (u16 i = 1; i < 16; i++) { u16 c = ePal[i]; eBuf[i] = (((c >> 9) * k >> 3) << 9) | ((((c >> 5) & 7) * k >> 3) << 5) | ((((c >> 1) & 7) * k >> 3) << 1); } eBuf[63] = k * 0x0111 & 0x0EEE; if (k == 8) eBuf[63] = E_WHITE; } }
+            if (f >= 16 && !h) { u16 q = out ? min(k, 8 - out) : min(8, (f - 16) * 4 / 25); if (f > 170 && !out) q = (178 - f); if (q != k || out) { k = q; for (u16 i = 1; i < 48; i++) { if ((i == 17 || i == 33) && !out && f <= 170) continue; u16 c = ePal[i]; eBuf[i] = (((c >> 9) * k >> 3) << 9) | ((((c >> 5) & 7) * k >> 3) << 5) | ((((c >> 1) & 7) * k >> 3) << 1); } eBuf[63] = k * 0x0111 & 0x0EEE; if (k == 8) eBuf[63] = E_WHITE; } }
             DMA_queueDma(DMA_CRAM, eBuf, 0, 64, 2);
-            for (Spark* p = fwk; p < fwk + 96; p++) if (p->life) {      // immobiles 16 pas, puis elles s'ecartent
-                if (!h) { p->age++; p->life--; if (p->age == 16) se(SE_BLAST); }
-                if (p->age >= 16) { p->x += p->vx >> 1; p->y += p->vy >> 1; }
-                u16 c = p->age >> 2; if (c > 9) c = 9; s16 x = p->x >> 5, y = (mul16(p->y, 143)) >> 12; u16 t = T_LAB + p->set * 50;
-                if (c < 8) eSpr(x - 8, y - 8, SZ(2, 2), TA(1 + p->set, t + c * 4)); else eSpr(x - 12, y - 12, SZ(3, 3), TA(1 + p->set, t + 32 + (c - 8) * 9));
-            }
-            tSprites(); seUpdate(); endFrame(); if (!out && (joy & ~joyOld & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C))) out = 1;
+            foule = fireDraw(h, foule) > 72; tSprites(); seUpdate(); endFrame(); if (!out && (joy & ~joyOld & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C))) out = 1;
         }
         if (out) out++;
     }
@@ -148,7 +160,7 @@ static bool selOk(u16 c) { return startStage != EXTRA || exOpen(c); }
 static bool selectChara(void) {                 // faux : retour au menu
     static const s16 X[4] = {8, 136, 80, 200}, Y[4] = {27, 27, 125, 125}; bool res1 = TRUE;
     eFade(TRUE, E_BLACK, 1); endScreen(FALSE); sp = vdpSpriteCache; spi = 0; tSprites(); chr = REIMU; while (chr < 3 && !selOk(chr)) chr++;
-    VDP_loadTileData(sel_tiles, T_SBG, N_SELBG, DMA); for (u16 c = 0; c < 4; c++) { bool ok = selOk(c); VDP_loadTileData(ok ? (lang == JP ? sel_picj : sel_pic) + c * 1344 : sel_lock + lang * 1344, T_SPIC + c * 168, 168, DMA); memcpy(ePal + c * 16, ok ? (lang == JP ? sel_palj : sel_pal) + c * 16 : sel_lockpal + lang * 16, 32); } for (u16 c = 0; c < 4; c++) if (cleared[recRank()][c]) clearMark(c); DMA_doVRamFill(T_SHAD * 32, 32, 0x11, 1); VDP_waitDMACompletion(); VDP_setAutoInc(2);
+    VDP_loadTileData(sel_tiles, T_SBG, N_SELBG, DMA); for (u16 c = 0; c < 4; c++) { bool ok = selOk(c); if (ok) VDP_loadTileData((lang == JP ? sel_picj : sel_pic) + c * 1344, T_SPIC + c * 168, 168, DMA); else pkTiles(sel_lock + sel_lockoff[lang], T_SPIC + c * 168, 168); memcpy(ePal + c * 16, ok ? (lang == JP ? sel_palj : sel_pal) + c * 16 : sel_lockpal + lang * 16, 32); } for (u16 c = 0; c < 4; c++) if (cleared[recRank()][c]) clearMark(c); DMA_doVRamFill(T_SHAD * 32, 32, 0x11, 1); VDP_waitDMACompletion(); VDP_setAutoInc(2);
     tMap(sel_map, T_SBG, 0, 28); VDP_fillTileMapRect(BG_A, T_SHAD, 0, 0, 14, 11); dbg[7] = 0xA200; joyOld = joy = 0xFFFF; lastV = vtimer; VDP_setHilightShadow(TRUE);      // portraits non choisis : sprites sans priorite sur des cases sans priorite, donc affiches a la moitie de leur luminosite
     for (u16 t = 0; ; t++) {
         u16 pr = joy & ~joyOld; bool mv = FALSE;
@@ -165,25 +177,4 @@ static bool selectChara(void) {                 // faux : retour au menu
     }
     if (res1) XGM2_fadeOutAndStop(30);
     eFade(TRUE, E_BLACK, 2); if (res1) { musicEnd(); joyOld = joy; screenInit(); dbg[7] = 0; } return res1;
-}
-// ------------------------------------------------------------------ salle de musique
-static void musicRoom(void) {
-    static const u8* const M[23] = {mus_title, mus_stage, mus_sara, mus_stage2, mus_louise, mus_stage3, mus_alice, mus_stage4, mus_duo, mus_yuki, mus_mai, mus_stage5, mus_yumeko, mus_stage6, mus_shinki, mus_stage7, mus_exalice, mus_ed00, mus_ed01, mus_ed02, mus_cast, mus_staff, mus_name};
-    static const char* const G[5] = {"1  Highly Responsive to Prayers", "2  Story of Eastern Wonderland", "3  Phantasmagoria of Dim.Dream", "4  Lotus Land Story", "5  Mystic Square"}; static const u8 nb[5] = {14, 18, 24, 28, 23};
-    eFade(TRUE, E_BLACK, 1); XGM2_stop(); endScreen(FALSE); fontPlain = TRUE; castFont(); fontPlain = FALSE; sp = vdpSpriteCache; spi = 0; tSprites(); dbg[7] = 0xA300;
-    VDP_loadTileData(mus_tiles, T_PIC, N_MUSBG, DMA); tMap(mus_map, T_PIC, 0, 28); memcpy(ePal, mus_pal, 64); ePal[32 + 15] = 0x0ECC; ePal[32 + 1] = 0x0404; ePal[48 + 15] = 0x04EE; ePal[48 + 1] = 0x0202;
-    u16 g = 4, cur = 0, on = 0, top = 0; bool page = TRUE, liste = TRUE; lastV = vtimer; joyOld = joy = 0xFFFF; mForce(M[0]); bool noir = TRUE;
-    while (TRUE) {                                  // gauche/droite : jeu ; 21 titres visibles
-        #define OLDN(i) (g < 4 ? mus_old[lang == JP][musOld[g] - musOld[0] + (i)] : lang == JP ? mus_jp[i] : mus_title_name[i])
-        if (page) { jReset(T_PIC + N_MUSBG, 0); VDP_clearTileMapRect(BG_A, 0, 0, 40, 28); eText(BG_A, "<", 3, 1, 0); eText(BG_A, ">", 3, 38, 0); eText(BG_A, lang == JP ? mus_game_jp[g] : G[g], 2, lang == JP ? 11 : (40 - strlen(G[g])) >> 1, 0); eText(BG_A, "B Play", 2, 0, 25); eText(BG_A, "A Quit", 2, 0, 26); liste = TRUE; page = FALSE; }
-        if (liste) { liste = FALSE; for (u16 r = 0; r < 21; r++) { u16 i = top + r; VDP_clearTileMapRect(BG_A, 0, r + 2, 40, 1); if (i < nb[g]) { eText(BG_A, OLDN(i), i == on ? 3 : 2, 3, r + 2); if (i == cur) eText(BG_A, ">", 3, 1, r + 2); } } dbg[6] = g << 8 | on; }
-        if (noir) { noir = FALSE; eFade(FALSE, E_BLACK, 1); }
-        endFrame(); u16 pr = joy & ~joyOld, o = cur, n = nb[g];
-        if (pr & BUTTON_DOWN) cur = cur == n - 1 ? 0 : cur + 1; if (pr & BUTTON_UP) cur = cur ? cur - 1 : n - 1;
-        if (o != cur) { if (cur < top) top = cur; if (cur > top + 20) top = cur - 20; liste = TRUE; }
-        if (pr & (BUTTON_LEFT | BUTTON_RIGHT)) { g = pr & BUTTON_LEFT ? (g ? g - 1 : 4) : (g == 4 ? 0 : g + 1); cur = top = 0; on = 0xFF; page = TRUE; }
-        if (pr & BTN_OK) { on = cur; liste = TRUE; mForce(g < 4 ? musTab[musOld[g] + on] : M[on]); }
-        if (pr & BTN_NO) break;
-    }
-    XGM2_stop(); eFade(TRUE, E_BLACK, 1);
 }

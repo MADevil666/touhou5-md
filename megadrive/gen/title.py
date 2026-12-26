@@ -38,12 +38,12 @@ fire=[]
 for names in(('ZUN02','ZUN04'),('ZUN01','ZUN03')):
     c=[]
     for n,(h,w,sz) in zip(names,((9,8,16),(18,16,24))):
-        f,fp,_=bfnt(rd(n+'.BFT','D1'))
+        f,_,_=bfnt(rd(n+'.BFT','D1')); fp=p      # palette de ZUN00.PI : celle des .BFT est la meme, ses octets dans l'ordre B, R, G
         for q in f:
             cov=reduce((q>0).astype(float)[...,None],h,w)[...,0]; col=INV(reduce(LIN(fp)[q]*(q>0)[...,None],h,w)/np.maximum(cov,.01)[...,None]); o=np.zeros((sz,sz,3)); m=np.zeros((sz,sz),bool); y0,x0=(sz-h)//2,(sz-w)//2; o[y0:y0+h,x0:x0+w]=col; m[y0:y0+h,x0:x0+w]=cov>.4; c.append((o,m,sz))
     big=np.zeros((24,24*len(c),3)); bm=np.zeros(big.shape[:2],bool)
     for i,(o,m,sz) in enumerate(c): big[:sz,i*24:i*24+sz]=o; bm[:sz,i*24:i*24+sz]=m
-    qi,_,qp=quant(big,1,mask=bm); zpal.append(PAL(qp[0])); fire+=[qi[y:y+8,i*24+x:i*24+x+8] for i,(o,m,sz) in enumerate(c) for x in range(0,sz,8) for y in range(0,sz,8)]
+    qi,_,qp=quant(big,1,mask=bm,fixed=[tuple(int(v) for v in p[15])]); zpal.append(PAL(qp[0])); fire+=[qi[y:y+8,i*24+x:i*24+x+8] for i,(o,m,sz) in enumerate(c) for x in range(0,sz,8) for y in range(0,sz,8)]
 # ---------- titre : trois palettes, l'indice 1 est partout la couleur du fond de la sphere qui roule
 im,p=pi(rd('OP1.PI','JP/D1' if os.path.exists(ROOT+'/../extraction/data/JP/D1/OP1.PI') else 'D1')); x=lisse(INV(reduce(LIN(p)[im],224,320))); fond=CUBE[((CUBE-p[1])**2).sum(1).argmin()]
 w=np.ones((224,320),np.float32); w[100:222,10:150]=2; w[155:216,236:292]=2; w[(x[...,0]>170)&(x[...,0]-x[...,2]>28)&(x[...,1]-x[...,2]>4)&(x[...,0]-x[...,1]<75)]*=6      # Reimu, sphere, peau
@@ -123,25 +123,25 @@ for L_ in(('Beat the normal','stages first...'),("Finissez d'abord",'le jeu norm
     im8=Image.new('1',(112,90)); dr=ImageDraw.Draw(im8); dr.fontmode='1'; f8=ImageFont.truetype('C:/Windows/Fonts/tahoma.ttf',11)
     for i,s in enumerate(L_): assert dr.textlength(s,f8)<=110,s; dr.text((110-dr.textlength(s,f8),62+i*12),s,1,f8)
     y=np.where(np.asarray(im8)[...,None],np.array(p[15],float),yl); qi,qp=pose(y,1,4); lkt+=tuiles(qi); lkp+=PAL(qp[0])
-# ---------- salle de musique
-im,p=pi(rd('MUSIC.PI','D1')); im=im.copy(); b=np.bincount(im.ravel()).argmax(); im[:120,:]=b; im[330:,:122]=b; x=lisse(INV(reduce(LIN(p)[im],224,320))); mi,ma,mp=quant(grain(x),2); mb=Bank(); mmap=amap(mb,mi,ma); vue.append(rendu(mi,ma,mp)); print('musique',len(mb.t),'tuiles')
+# ---------- titres de la salle de musique (le reste : gen/salle.py)
 T=['Peaceful Romancer']; NOMS=['Ghostly and Beautiful Tales...','Dream Express','Magic Square','Dimension of Reverie','Spiritual Heaven','Romantic Children','Plastic Mind','Maple Wise','Forbidden Magic','Crimson Maiden ~ Crimson D...','Treacherous Maiden ~ Judas...','The Last Judgement','Doll of Misery',"World's End",'Legendary Illusion ~ Inf...','Alice in Wonderland','The Grimoire of Alice','Shinto Shrine','Endless','Eternal Paradise','Mystic Dream','Peaceful Romancer',"Soul's Resting Place"]
 # ---------- ecriture
 def arr(t_,n,v,f,per=16): return f'const {t_} {n}[{len(v)}] = {{\n'+''.join('  '+','.join(f%q for q in v[i:i+per])+',\n' for i in range(0,len(v),per))+'};\n'
 tw=lambda T:[w for t in T for w in words(t)]; fl=lambda P:[v for q in P for v in q]
+import pack; LK=[]; LO=[]; lkw=tw(lkt)
+for i in range(0,len(lkw),1344): LO.append(len(LK)); LK+=pack.u16s(pack.pack(lkw[i:i+1344]))
 D=[('u32','zun_tiles',tw(z.t),'0x%08X',8),('u16','zun_map',zmap,'0x%04X'),('u32','fire_tiles',tw(fire),'0x%08X',8),('u16','zun_pal',fl(zpal),'0x%04X'),
  ('u32','ti_tiles',tw(ti.t),'0x%08X',8),('u16','ti_map',tmap,'0x%04X'),('u16','ti_roll',omap,'0x%04X'),('u16','ti_pal',fl(tpal+[mpal]),'0x%04X'),('u32','menu_tiles',tw(lab),'0x%08X',8),('u32','cur_tiles',tw(ctiles),'0x%08X',8),
- ('u32','sel_tiles',tw(sb.t),'0x%08X',8),('u16','sel_map',smap,'0x%04X'),('u32','sel_pic',tw(stl),'0x%08X',8),('u32','sel_clear',tw(clr),'0x%08X',8),('u32','sel_clearj',tw(clrj),'0x%08X',8),('u32','sel_picj',tw(stj),'0x%08X',8),('u16','sel_palj',fl(spj),'0x%04X'),('u32','sel_lock',tw(lkt),'0x%08X',8),('u16','sel_lockpal',lkp,'0x%04X'),('u16','sel_pal',fl(spal),'0x%04X'),
- ('u32','mus_tiles',tw(mb.t),'0x%08X',8),('u16','mus_map',mmap,'0x%04X'),('u16','mus_pal',fl([PAL(q) for q in mp]),'0x%04X')]
+ ('u32','sel_tiles',tw(sb.t),'0x%08X',8),('u16','sel_map',smap,'0x%04X'),('u32','sel_pic',tw(stl),'0x%08X',8),('u32','sel_clear',tw(clr),'0x%08X',8),('u32','sel_clearj',tw(clrj),'0x%08X',8),('u32','sel_picj',tw(stj),'0x%08X',8),('u16','sel_palj',fl(spj),'0x%04X'),('u16','sel_lock',LK,'0x%04X'),('u16','sel_lockoff',LO,'%d'),('u16','sel_lockpal',lkp,'0x%04X'),('u16','sel_pal',fl(spal),'0x%04X')]
 with open(ROOT+'/src/title_data.c','w') as f:
     f.write('// GENERE par gen/title.py - ne pas editer\n#include "title_data.h"\n')
     for g in D: f.write(arr(*g))
     f.write('const char* const mus_title_name[23] = {%s};\n'%','.join('"%2d  %s"'%(i+1,n) for i,n in enumerate(NOMS)))
 with open(ROOT+'/src/title_data.h','w') as f:
-    f.write(f'// GENERE par gen/title.py\n#pragma once\n#include <genesis.h>\n#define N_ZUN {len(z.t)}\n#define N_FIRE {len(fire)}\n#define N_SELBG {len(sb.t)}\n#define N_MUSBG {len(mb.t)}\n')
+    f.write(f'// GENERE par gen/title.py\n#pragma once\n#include <genesis.h>\n#define N_ZUN {len(z.t)}\n#define N_FIRE {len(fire)}\n#define N_SELBG {len(sb.t)}\n')
     for g in D: f.write(f'extern const {g[0]} {g[1]}[{len(g[2])}];\n')
     f.write('extern const char* const mus_title_name[23];\n')
-print('total',sum(len(g[2])*(4 if g[0]=='u32' else 2) for g in D)//1024,'Ko'); assert 16+len(sb.t)+4*168+32+2<1424 and 16+len(mb.t)<1424
+print('total',sum(len(g[2])*(4 if g[0]=='u32' else 2) for g in D)//1024,'Ko'); assert 16+len(sb.t)+4*168+32+2<1424
 if len(sys.argv)>1:
     O=Image.new('RGB',(5*230,2*200)); [O.paste(Image.fromarray(v).resize((224,192),0),(i%5*230,(i//5)*200)) for i,v in enumerate(vue2[:4]+vue2[4:])]; O.save(sys.argv[1]+'2.png')
     O=Image.new('RGB',(1320,960),(60,60,60)); pos=[(0,0,2),(660,0,2),(0,460,2),(230,460,2),(460,460,2),(690,460,2),(0,660,1),(330,660,1)]

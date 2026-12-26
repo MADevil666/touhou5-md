@@ -34,6 +34,9 @@ B_TMO|Boss timed out:       x 0.0|Boss enfui :          x 0.0|Jefe huido:       
 B_C1|1 Continue Used:      x 0.8|1 continue :          x 0.8|1 continuación:       x 0.8|1 continue:           x 0.8|コンティニューペナルティ（１回）　×　０．８
 B_C2|2 Continues Used:     x 0.6|2 continues :         x 0.6|2 continuaciones:     x 0.6|2 continues:          x 0.6|コンティニューペナルティ（２回）　×　０．６
 B_C3|3 Continues Used:     x 0.4|3 continues :         x 0.4|3 continuaciones:     x 0.4|3 continues:          x 0.4|コンティニューペナルティ（３回）　×　０．４
+B_L4|Initial Lives (4):    x 0.7|Vies au départ (4) :  x 0.7|Vidas iniciales (4):  x 0.7|Vidas iniciais (4):   x 0.7|プレイヤー数ペナルティ（初期４人）×　０．７
+B_L5|Initial Lives (5):    x 0.5|Vies au départ (5) :  x 0.5|Vidas iniciales (5):  x 0.5|Vidas iniciais (5):   x 0.5|プレイヤー数ペナルティ（初期５人）×　０．５
+B_L6|Initial Lives (6):    x 0.3|Vies au départ (6) :  x 0.3|Vidas iniciales (6):  x 0.3|Vidas iniciais (6):   x 0.3|プレイヤー数ペナルティ（初期６人）×　０．３
 B_Q0|Easy Rank:            x 0.5|Mode Easy :           x 0.5|Modo Easy:            x 0.5|Modo Easy:            x 0.5|難易度ボーナス（Ｅａｓｙ）　　　　×　０．５
 B_Q1|Normal Rank:          x 1.0|Mode Normal :         x 1.0|Modo Normal:          x 1.0|Modo Normal:          x 1.0|難易度ボーナス（Ｎｏｒｍａｌ）　　×　１．０
 B_Q2|Hard Rank:            x 1.2|Mode Hard :           x 1.2|Modo Hard:            x 1.2|Modo Hard:            x 1.2|難易度ボーナス（Ｈａｒｄ）　　　　×　１．２
@@ -44,6 +47,9 @@ K_YES|YES|OUI|SÍ|SIM|YES
 K_NO|NO|NON|NO|NÃO|NO
 K_CRED|CREDITS :|CRÉDITS :|CRÉDITOS:|CRÉDITOS:|CREDITS :
 K_OVER|GAME OVER|FIN DE PARTIE|FIN DE LA PARTIDA|FIM DE JOGO|GAME OVER
+P_PAUSE|PAUSE|PAUSE|PAUSA|PAUSA|中断
+P_GO|RESUME|REPRENDRE|CONTINUAR|CONTINUAR|再開
+P_QUIT|QUIT|QUITTER|SALIR|SAIR|終了
 K_NEXT|START : STAGE|START : NIVEAU|START: FASE|START: FASE|START : STAGE
 V_TITLE|Skill Verdict|Bilan|Evaluación|Avaliação|腕前判定
 V_L0|Rank|Difficulté|Dificultad|Dificuldade|難易度

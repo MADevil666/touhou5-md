@@ -60,8 +60,17 @@ ov=[quad(np.where(star,c(7),0))+quad(np.where(star,c(6),0)),[],[],quad(np.where(
 for h in(7,6,5,4,3,2):                                                     # rayon de Marisa : bleu, bleu clair, coeur blanc ; 16x32
     r=[c(15) if d<h-2 else c(9) if d<h-1 else c(8) if d<h else 0 for d in(int(abs(x-7.5)) for x in range(16))]; ov[1]+=quad(np.array([r]*32))
 yy,xx=np.mgrid[0:32,0:32]-15.5; d=np.hypot(xx,yy)
-for r in(9,15.5): ov[0]+=quad(np.where(abs(d-r+.6)<.6,c(9),0))                # cercles qui s'ouvrent derriere les etoiles de Reimu
 for r in(14,8): ov[1]+=quad(np.where(d<r,c(15),0))
+def trait(x0,y0,x1,y1):                                                    # cercles de Reimu : morceau d'arc entre deux bords d'une case, 4 positions par bord ; le reste par miroir
+    im=np.zeros((8,8),int); n=24
+    for t in range(n+1): im[min(7,int(y0+(y1-y0)*t/n)),min(7,int(x0+(x1-x0)*t/n))]=c(9)
+    return im
+for a in range(4):
+    for b in range(4): ov[0].append(trait(2*a+1,0,0,2*b+1))                # haut -> gauche
+for a in range(4):
+    for b in range(4): ov[0].append(trait(2*a+1,0,2*b+1,8))                # haut -> bas
+for a in range(4):
+    for b in range(4): ov[0].append(trait(0,2*a+1,8,2*b+1))                # gauche -> droite
 yy,xx=np.mgrid[0:8,0:8]                                                    # Mima : bord d'un disque selon les coins couverts (haut gauche, haut droit, bas gauche, bas droit)
 for m in range(1,15):
     v=[(m>>i)&1 for i in range(4)]; u,w=(xx+.5)/8,(yy+.5)/8; f=(v[0]*(1-u)+v[1]*u)*(1-w)+(v[2]*(1-u)+v[3]*u)*w; ov[2].append(np.where(f>.5,c(15),0))
@@ -71,9 +80,20 @@ BASE=654
 def fin(n,d):
     if not n.startswith('bomb_map'): return d
     return [(0x10000-v-1) if v>=0x8000 and v>0x1FFF else (v&0x1800)|(BASE+(v&0x7FF)) for v in d]
+RG=[]; RO=[]                                                                # cercles de Reimu : 17 rayons, centre sur un coin de case ; cases du quart bas-droit (colonne, rangee, tuile), le reste par miroir
+for t in range(17):
+    r=(4+8*t)*7/12; RO.append(len(RG)//3); q=lambda v:min(3,max(0,int(v)>>1)); at=lambda v:(r*r-v*v)**.5 if v<r else None
+    for j in range(int(r)//8+1):
+        for i in range(int(r)//8+1):
+            x0,y0=i*8,j*8; T=at(y0); D=at(y0+8); L=at(x0); Q=at(x0+8); T,D=[None if v is None or not x0<=v<x0+8 else q(v-x0) for v in(T,D)]; L,Q=[None if v is None or not y0<=v<y0+8 else q(v-y0) for v in(L,Q)]
+            if T is None and Q is None: continue
+            if T is not None: k=T*4+L if L is not None else 16+T*4+(D or 0)
+            else: k=32+L*4+Q if L is not None else 0x1800|(3-(D or 0))*4+3-Q
+            RG+=[i,j,k]
+RO.append(len(RG)//3); G+=[('u16','bomb_ring',RG),('u16','bomb_ring_off',RO)]
 with open(ROOT+'/src/bomb_data.c','w') as f:
     f.write('// GENERE par gen/bombs.py\n#include "bomb_data.h"\n')
-    for t,n,d in G: d=fin(n,d); f.write(f'const {t} {n}[{len(d)}] = {{\n'+'\n'.join(' '+','.join(('0x%08X' if t=='u32' else '0x%04X')%v for v in d[i:i+12])+',' for i in range(0,len(d),12))+'\n};\n')
+    for t,n,d in G: d=fin(n,d); f.write(f'const {t} {n}[{len(d)}] = {{\n'+'\n'.join(' '+','.join(('0x%08X' if t=='u32' else '%d' if t=='u8' else '0x%04X')%v for v in d[i:i+12])+',' for i in range(0,len(d),12))+'\n};\n')
 with open(ROOT+'/src/bomb_data.h','w') as f:
     f.write('// GENERE par gen/bombs.py\n#pragma once\n#include <genesis.h>\n'+''.join(f'extern const {t} {n}[{len(d)}];\n' for t,n,d in G))
 print('effets',[len(q) for q in ov])

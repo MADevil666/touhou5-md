@@ -1,9 +1,11 @@
-# python test/pause.py dossier mode... : niveau sonore pendant chaque pause (de 40 a 80 images apres l'appui), en dB sous le niveau du jeu ; frequence dominante si une note reste
-import sys,numpy as np; from scipy.io import wavfile
-D=sys.argv[1]
-for m in sys.argv[2:]:
-    sr,x=wavfile.read(f'{D}/{m}.wav'); x=x.astype(float).mean(1) if x.ndim>1 else x.astype(float); L=[l.split() for l in open(f'test/res/{m}.txt')]; f=[(a,int(b)) for a,b in L]; F=sr/59.9227
-    n=f[-1][1]; g=lambda a,b:x[int(a*F):int(b*F)]; rms=lambda y:np.sqrt(np.mean((y-y.mean())**2))+1e-9; o=[]
-    for (a,p),(b,q) in zip(f[::2],f[1::2]):
-        j=rms(g(p-40,p-3)); y=g(q-42,q-2); s=np.abs(np.fft.rfft((y-y.mean())*np.hanning(len(y)))); k=s.argmax()*sr/len(y); d=20*np.log10(rms(y)/j); o.append('%d'%d if d<-45 else '**%d dB %.0f Hz**'%(d,k))
-    print(m,'images',n,'duree wav',round(len(x)/F),' '.join(o))
+# La musique continue pendant la pause : niveau sonore avant et pendant chaque pause (essai : LEN=5000 PAUSES=8 DUREE=200 bash test/pause.sh dossier n1 b2)
+import sys,wave,numpy as np
+O=sys.argv[1]
+for n in sys.argv[2:]:
+    w=wave.open(f'{O}/{n}.wav'); sr=w.getframerate(); x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,w.getnchannels()).mean(1)
+    f=sr/59.9227; rms=lambda a,b:float(np.sqrt((x[int(a*f):int(b*f)]**2).mean()+1e-9)); P=[]; R=[]
+    for l in open(f'test/res/{n}.txt'):
+        k,v=l.split(); (P if k=='P' else R if k=='R' else []).append(int(v))
+    k=[(a,b) for a,b in zip(P,R) if b*f<len(x)]
+    en=[rms(a+3,b) for a,b in k]; av=[rms(a-45,a-3) for a,b in k]; tr=[min(rms(t,t+15) for t in range(a+3,b-15,5)) for a,b in k]
+    print(n,len(k),'pauses | niveau en jeu %.0f, en pause %.0f, passage le plus faible (1/4 s) %.0f'%(np.mean(av),np.mean(en),min(tr)))

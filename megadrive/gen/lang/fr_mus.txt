@@ -1,0 +1,108 @@
+# jeu.numero|lignes de tete (separees par /)|commentaire de ZUN
+1.1|arrangement PMD/Thème du titre|Le morceau renaît en plutôt classe, je crois. Et quand même, que de souvenirs...
+1.2|légèrement arrangé/Thème : niveaux 1-4, Enfer 16-19|Cette mélodie m'a beaucoup marqué. Encore aujourd'hui, je me surprends à la jouer quand je compose.
+1.3|arrangement rapide/Thème de Shingyoku|J'ai l'impression que les mélodies diffèrent un peu de ma musique actuelle. En quoi, au juste ? (Les accords, eux, n'ont guère changé. (^^;)
+1.4|arrangement discret/Thème : Makai 6-9 et générique|En arrangeant ce vieux morceau, je le trouve vraiment sombre. Il est calme, ce qui est très rare dans ce jeu, non ?
+1.5|arrangement rafraîchissant/Thème : Enfer 6-9|C'est la toute première musique que j'ai composée pour un jeu, alors j'y suis très attaché. Les titres de jeu en "Touhou XXX" viennent aussi d'elle.
+1.6|arrangement corsé/Thème de Yuugenmagan et Mima|Le modèle de mes thèmes de boss actuels. Peu de différence, et pourtant l'ancien a plus de POIDS. (^^; Ou alors les nouveaux sont trop légers ? (Je ne crois pas non plus...)
+1.7|arrangement entraînant/Thème : Makai 11-14|Un arrangement plutôt entraînant, car l'original était bien sombre. Tous les morceaux sonnent japonais, sans y penser... Rien à voir avec aujourd'hui. (;_;)
+1.8|arrangement joyeux/Thème : Enfer 11-14|Sans doute le morceau le plus gai du jeu. J'ai donc voulu souligner ce côté dans l'arrangement.
+1.9|arrangement fantastique/Thème d'Elis et Kikuri|Ce morceau a une bonne ambiance. Ce genre d'air (un peu mystérieux) est indispensable en milieu de jeu. Bon, je fais encore à peu près pareil.
+1.10|arrangement sombre/Thème : Makai 16-19|Le deuxième morceau de ma vie, composé juste après "Strange Oriental Discourse". Le tempo d'origine était n'importe quoi, je l'ai donc un peu ralenti.
+1.11|arrangement tranquille/Premier thème de Sariel|Ça sonne bien comme une fin de jeu, non ? Pour la première fois, ça ne fait plus très japonais. C'est bien plus agréable à l'oreille que l'original.
+1.12|arrangement paisible/Second thème de Sariel|Un morceau presque inutilisé : on ne l'entend qu'un instant. Il était prévu pour l'écran titre, mais ça n'allait pas... L'arrangement lui rend cet air de titre. (Un de mes préférés.)
+1.13|arrangement insouciant/Thème de Konngara|Il avance si vite qu'on se dit "Sérieux ?!". Ce sont de courtes phrases mises bout à bout. L'arrangement l'a-t-il vraiment amélioré ?
+1.14|arrangement de juin (?)/Thème de fin|Court et agréable. Imaginez des iris en fleur. Vous verrez peut-être même le pays des pêchers. (Tout cela est bien mystérieux.)
+2.1|Thème du titre|
+2.2|Thème du niveau 1|
+2.3|Thème de Rika|
+2.4|Thème du niveau 2|
+2.5|Thème de Meira|
+2.6|Thème du niveau 3|
+2.7|Thème du boss du niveau 3|
+2.8|Thème du niveau 4|
+2.9|Thème de Marisa|
+2.10|Thème du dernier niveau|
+2.11|Thème de Mima|
+2.12|Thème du niveau Extra|
+2.13|Second thème de Rika|
+2.14|Thème de fin|
+2.15|Thème du générique|
+2.16|Musique inutilisée 1|Faite pour être le thème du niveau 1, mais... Les premiers morceaux du jeu précédent étaient si sombres que j'ai voulu plus de gaieté, et voilà le résultat. Je l'ai quand même jetée. (^^;
+2.17|Musique inutilisée 2|Prévue pour le niveau 2. Elle n'est pas mal, mais... Elle ne va pas au bout des choses, alors je l'ai jetée.
+2.18|Musique inutilisée 3|Prévue pour le générique, mais... Un rythme aussi léger est presque impensable aujourd'hui. (^^; Elle a de bonnes origines, mais elle allait mal avec les autres, alors je l'ai jetée.
+3.1|Thème du titre|
+3.2|Thème du choix du personnage|
+3.3|Thème de Reimu Hakurei|
+3.4|Thème de Mima|
+3.5|Thème de Marisa Kirisame|
+3.6|Thème d'Ellen|
+3.7|Thème de Kotohime|
+3.8|Thème de Kana Anaberal|
+3.9|Thème de Rikako Asakura|
+3.10|Thème du septième combat|
+3.11|Thème de Chiyuri Kitashirakawa|
+3.12|Thème de Yumemi Okazaki|
+3.13|Thème : arrivée du boss|
+3.14|Thème : arrivée de Yumemi|
+3.15|Thème de fin commun|
+3.16|Thème de fin, le jour|
+3.17|Thème de fin, la nuit|
+3.18|Thème du générique|
+3.19|Thème de la saisie du nom|
+3.20|Victoire|
+3.21|Fin de partie|
+3.22|Musique inutilisée 1|Elle me servait pendant que je programmais le jeu, avant de créer les personnages. Aucun ne lui allait vraiment, alors je l'ai écartée.
+3.23|Musique inutilisée 2|Un morceau très spatial (?). J'en fais peu comme celui-là. C'est le seul qui sonne jeu de tir, mais (à cause de ça ?) je l'ai écarté. (Aucun personnage ne lui va !)
+3.24|Musique inutilisée 3|Allez savoir pourquoi, ce morceau à l'air de pyramide a été écarté. Quel genre de personnage irait avec ?
+4.1|Thème du titre|
+4.2|Niveau 1, thème de Reimu|
+4.3|Niveau 1, thème de Marisa|
+4.4|Thème d'Orange|
+4.5|Thème du niveau 2|
+4.6|Thème de Kurumi|
+4.7|Thème du niveau 3|
+4.8|Thème d'Elly|
+4.9|Thème du niveau 4|
+4.10|Thème de Reimu|
+4.11|Thème de Marisa|
+4.12|Thème du niveau 5|
+4.13|Premier thème de Yuuka|
+4.14|Thème du dernier niveau|
+4.15|Second thème de Yuuka|
+4.16|Thème du niveau Extra|
+4.17|Thème de Mugetsu|
+4.18|Thème de Gengetsu|
+4.19|Thème de la mauvaise fin|
+4.20|Thème de la bonne fin|
+4.21|Thème du générique|
+4.22|Thème de la saisie du nom|
+4.23|Musique inutilisée 1|Prévue pour le niveau 1. Je l'ai trouvée un peu trop légère, alors je ne l'ai pas gardée...
+4.24|Musique inutilisée 2|Prévue pour le niveau 4. Elle m'a paru un peu tête en l'air, alors je l'ai jetée. Mais elle n'est peut-être pas si mal ?
+4.25|Musique inutilisée 3|Prévue pour le niveau 5. Je l'ai jetée sans trop savoir pourquoi. (rires) Pourtant, elle est plutôt bien...
+4.26|Musique inutilisée 4|Prévue pour le niveau 6. J'ai pensé qu'il fallait un air plus posé au dernier niveau, alors je l'ai jetée.
+4.27|Musique inutilisée 5|Prévue pour le niveau Extra. Je le voulais un peu plus léger, alors je l'ai jetée en pleurant toutes mes larmes.
+4.28|Musique inutilisée 6|Prévue pour le générique. Elle ne fait pas très jeu de tir, alors je l'ai jetée.
+5.1||Le thème du titre, comme toujours. C'est ce morceau qui a fixé la direction musicale du jeu. Pas mal, non ? (^^;
+5.2|Thème du niveau 1|Un morceau plutôt vif. Pour une fois (^^; je l'ai écrit en pensant à Touhou. Dream Express, l'express des rêves : savourez la sensation de vitesse du refrain.
+5.3|Thème de Sara|C'est ce morceau qui a fixé l'image de toute la musique du jeu : un peu de classe (^^; et un air mignon. (J'espère.) La mélodie laisse voir les couleurs de Gensokyo...
+5.4|Thème du niveau 2|Je misais sur le rythme... mais à bien l'écouter, la mélodie aussi est classe. Est-il aussi vif que le niveau 1 ? Je voulais de la vitesse pour ce niveau, et voilà le résultat.
+5.5|Thème de Louise|Le thème d'un boss dont on ignore ce qu'il fait là. (^^; Il est bien trop classe. (rires) J'aurais peut-être pu en faire davantage...
+5.6|Thème du niveau 3|Il rend plutôt bien l'ambiance du Makai, non ? Les niveaux 1, 2 et 3 donnent tous une vraie impression de vitesse. Makai oblige, le ton est plus occidental... enfin, je crois.
+5.7|Thème d'Alice|Écouté sérieusement (?), il est plutôt sombre. (^^; Dans un jeu de tir, le boss du niveau 3 est un tournant, alors j'y ai mis plus d'ardeur. Non que j'aie bâclé les autres... (^^;
+5.8|Thème du niveau 4|D'un coup, tout se calme. (Vraiment ?) Ce morceau m'a donné beaucoup de mal, mais grâce à ça il est devenu classe. (N'est-ce pas ?)
+5.9|Thème de Yuki et Mai|Je visais une classe facile à saisir. C'est le morceau le plus proche des jeux précédents. Bien plus facile à faire que "Maple Wise". (^^;
+5.10|Thème de Yuki|La mélodie rappelle un peu Story of Eastern Wonderland. Je me souviens seulement qu'il a été fini en un rien de temps. On dirait une musique de mes vieux jeux.
+5.11|Thème de Mai|Il forme une paire avec "Crimson Maiden", en un peu plus musical. Au niveau 4, je voulais une ennemie redoutable, et un morceau dans ce style. (Lequel ?)
+5.12|Thème du niveau 5|Je crois avoir bien rendu l'ambiance d'une fin de jeu. Oui, c'est plutôt classe. Il me plaît beaucoup. (^^)
+5.13|Thème de Yumeko|Il m'a donné un mal fou. Les accords sont plus complexes que jamais, c'est presque un nouveau départ. Je le voulais sombre, et le voilà. Je l'aime beaucoup, alors écoutez-le bien.
+5.14|Thème du dernier niveau|Ce niveau sert juste à ramasser des objets avant le dernier boss, il est donc très court. J'aurais aimé n'y mettre qu'un battement de coeur, mais ce n'est pas ce genre de jeu. (rires)
+5.15|Thème de Shinki|Le thème du dernier boss. J'y ai mis toute mon ardeur, bien sûr. Je voulais réunir la classe et le charme. La mélodie se retient facilement, c'est agréable. J'y tiens beaucoup.
+5.16|Thème du niveau Extra|Je voulais un air de conte de fées, et classe en plus. Le conte de fées, c'est raté, mais que c'est classe ! Avec toutes ces balles à esquiver, vous n'aurez guère le temps d'écouter. (rires)
+5.17|Second thème d'Alice|Par rapport à mes anciens boss Extra, j'ai misé sur le rythme. Ses attaques ont tout de la triche, mais battons-la en rythme. (^^;
+5.18|Thème de la mauvaise fin|On dirait mes bonnes fins habituelles, mais c'est la mauvaise. (rires) Il faut dire que mes bonnes fins étaient toutes un peu sombres.
+5.19|Premier thème de la bonne fin|Un thème de fin étrangement puissant. (rires) Mais il évoque bien un sanctuaire. (^^;
+5.20|Second thème de la bonne fin|J'ai voulu en faire un genre de solo de piano, mais... hum. (rires) Le morceau se termine complètement au milieu...
+5.21|Thème du générique|Un morceau assez court. C'est que je voulais accorder l'image et la musique. Autrement dit, l'équipe est petite (et le générique est court). (rires)
+5.22|Thème de fin de l'Extra|Je voulais un air vif et japonais, en guise de rééducation. Raté ! (rires) Mais le morceau me plaît beaucoup. (^^) Au fond, j'aime ce genre d'airs (et je ne sais faire que ça).
+5.23|Thème de la saisie du nom|Celui-ci est très japonais. Ce jeu aurait dû en compter davantage dans ce style, il me semble... (rires)

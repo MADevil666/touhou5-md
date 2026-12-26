@@ -21,6 +21,7 @@ for n,(cx,y) in zip(names,((76,29),(236,29),(76,93),(236,93))): put(q,n,cx-n.sha
 mode,_,_=bfnt(rd('HI_M.BFT','D1')); full=[]
 for m in range(5):
     a=q.copy(); put(a,np.concatenate([mode[2*m],mode[2*m+1]],1),184,204,{0}); full.append(a)
+full.append(q)      # saisie : sans le nom du mode, comme l'original ; laisse la place de l'alphabet
 cnt=Counter(map(tuple,np.concatenate(full).reshape(-1,3))); must=[q3(p[8]),q3(p[2]),q3(p[7])]; cols=must+[c for c,_ in cnt.most_common() if c not in must][:16-len(must)]; P=np.array(cols)
 W=np.array([.3,.59,.11]); idx=[np.argmin((((a[:,:,None]-P)**2)*W).sum(-1),-1) for a in full]
 tiles=[]; ids={}; maps=[]
@@ -49,6 +50,9 @@ def shadow(b):
         for x in range(8): o[y,x]=15 if g[y,x] else 1 if (x and g[y,x-1]) or (y and g[y-1,x]) or (x and y and g[y-1,x-1]) else 0
     return o
 glyph=[shadow(b) for b in bm]
+# chiffres d'origine (SCNUM.BFT, 16x16) a l'echelle 1/2 : trait couleur 14, ombre 1 ; codes 12 a 21
+for a in bfnt(rd('SCNUM.BFT','D1'))[0][:10]:
+    q4=a.reshape(8,2,8,2).transpose(0,2,1,3).reshape(8,8,4); glyph.append(np.where(((q4!=0)&(q4!=14)).any(2),14,np.where((q4==14).sum(2)>1,1,0)).astype(np.uint8))
 # sprites : nuage et eclaboussure 16x16, boule 8x8, curseur plein 8x8 ; couleurs 8, 9, 15 de la palette d'origine, 2 = curseur
 def half(a):
     h,w=a.shape; o=np.zeros((h//2,w//2),np.uint8)
@@ -59,10 +63,12 @@ def half(a):
 spr=[]
 for a in bfnt(rd('SCTM0.BFT','D1'))[0]: h=half(a); spr+=[h[y:y+8,x:x+8] for x in(0,8) for y in(0,8)]
 spr+=[half(a) for a in bfnt(rd('SCTM1.BFT','D1'))[0]]+[np.full((8,8),2,np.uint8)]
+# cadre de la ligne saisie, couleur 6 : trait horizontal en bas (4 tuiles), trait vertical a gauche (10 pixels de haut)
+li=np.zeros((8,8),np.uint8); li[7]=6; co=np.zeros((16,8),np.uint8); co[:10,0]=6; spr+=[li]*4+[co[:8],co[8:]]
 words=lambda T:[int(''.join('%X'%v for v in r),16) for t in T for r in t]
 arr=lambda ty,n,v,f,per:f'const {ty} {n}[{len(v)}] = {{\n'+''.join('  '+','.join(f%q for q in v[i:i+per])+',\n' for i in range(0,len(v),per))+'};\n'
 D=[('u32','hi_tiles',words(tiles),'0x%08X',8),('u16','hi_maps',maps,'%d',40),('u16','hi_pal',[int(sum(int(v)<<s for v,s in zip(c,(1,5,9)))) for c in P],'0x%04X',16),('u32','hi_glyphs',words(glyph),'0x%08X',8),('u32','hi_spr',words(spr),'0x%08X',8)]
 with open(ROOT+'/src/hi_data.c','w') as f: f.write('// GENERE par gen/hi.py - ne pas editer\n#include "hi_data.h"\n'+''.join(arr(*g) for g in D))
 with open(ROOT+'/src/hi_data.h','w') as f: f.write(f'// GENERE par gen/hi.py\n#pragma once\n#include <genesis.h>\n#define N_HITILES {len(tiles)}\n#define N_HIGLYPHS {len(glyph)}\n#define N_HISPR {len(spr)}\n'+''.join(f'extern const {g[0]} {g[1]}[{len(g[2])}];\n' for g in D))
-print('records :',len(tiles),'tuiles,',len(cols),'couleurs sur',len(cnt)); assert 16+len(tiles)+len(glyph)+len(spr)<=1424
+print('records :',len(tiles),'tuiles,',len(cols),'couleurs sur',len(cnt)); assert 16+len(tiles)+len(glyph)+len(spr)+3<=1424
 if len(sys.argv)>1: Image.fromarray((np.concatenate([P[i] for i in idx],1)*36).astype(np.uint8)).resize((1280,448),0).save(sys.argv[1])

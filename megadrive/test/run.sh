@@ -1,5 +1,6 @@
 #!/bin/bash
 # bash test/run.sh [mode:perso ...]   modes : effet (boulettes dissoutes, gerbe du mini-boss) cercle (boss : cercles fins) impact record (saisie du nom) relire (apres record : relit la pile) niveau mid sara(boss) reel bombe ouverture2, + 2 a 7 pour ce niveau (7 = Extra ; sara7 : variable PHASE) (sara2 = Louise, sara3 = Alice, sara4 = Mai et Yuki, sara5 = Yumeko, sara6 = Shinki) ; perso : 0 Reimu 1 Marisa 2 Mima 3 Yuuka
+# ecart[2-6] avec QUOI=objet|score|mid|miroir|laser|trait|boule|ruban : petits effets de combat, images serrees ; meilleur : record garde puis reaffiche
 # LG=1..4 : langue (1 francais 2 espagnol 3 portugais 4 japonais), resultats dans test/res/lgN ; RANG=0..3 ; REG=2 : console europeenne 50 Hz ; modes langue (menu des options) et dial[2-7] (dialogues du boss)
 RD=res${LG:+/lg$LG}${REG:+/reg$REG}; P=$(cd "$(dirname "$0")/.." && pwd); W=$(cygpath -m "$P"); BIZ=${BIZHAWK:-$HOME/Touhou5/tools/bizhawk}
 python "$W/test/addr.py" >/dev/null; mkdir -p "$P/test/$RD"; cp "$P/test/addr.lua" "$P/test/$RD/"; cd "$BIZ" || exit 1

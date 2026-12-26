@@ -35,7 +35,7 @@ static inline s32 mul16(s16 a, s16 b) { s32 q = a; __asm__("muls.w %1,%0" : "+d"
 typedef struct Shot { u16 x, y; s16 vx, vy; u16 attr; u8 dmg, type, age, ang; u16 pad; struct Shot* next; } Shot;    // 10.6, position + 4 px ; type : voir gen/shots.py ; y = 0x8000 : consomme (disposition connue de shots.s)
 void shots_move(Shot* s, Shot** row, u16* count);
 void shots_half(Shot* s, Shot** row, u16* count, u32 odd);
-u32 shots_draw(Shot* s, u32 n, VDPSprite* sat, u32 index, u32 cel, u32 stride);
+u32 shots_draw(Shot* s, u32 n, VDPSprite* sat, u32 index, u32 stride);
 typedef struct { s16 x, y, vx, vy; u8 type, on; } Item;       // 1/16 px PC-98 ; on = 2 : attire vers le joueur
 typedef struct { s16 x, y; u8 t, on; } Boom;
 enum { I_POWER, I_POINT, I_DREAM, I_BIGPOWER, I_BOMB, I_1UP, I_FULLPOWER };      // memes numeros que TH05
@@ -51,7 +51,7 @@ typedef struct {            // ennemi, unites PC-98
 #define NE 32
 #define NS 64
 #define NI 40
-#define NB 10
+#define NB 16
 #define NY 240                      // boulettes "jeunes", en deceleration ; NYD : limite pour le ralentissement ordinaire
 #define NYD 96
 #define FIXV 0x40                                // vitesse independante de playperf
@@ -63,6 +63,7 @@ static u16 mapbuf[2][2 + 30 * 32 + 2] __attribute__((aligned(4))); static u16* m
 static VDPSprite spBuf2[SAT_MAX_SIZE + 16]; static VDPSprite* spBuf = vdpSpriteCache;
 static void hard(void);
 enum { P_LOAD = 1, P_SHOW, P_BACK, P_END, P_DONE };
+static u8 fxOk;                                 // tuiles d'effets a leur place, voir fxLoad
 static u8 pic, picStep, toneLock; static u16 pubB = VR_B, bbN; static const u32* bbT;       // illustration de bombe ; tuiles du decor de boss en cours, a rendre ensuite
 static void picOff(void);
 #define MAPROW0 (mapP + 2)                    // ligne de garde ; lignes visibles 1..28
@@ -84,7 +85,7 @@ static const Chara charas[4] = {
     {"YUUKA",  33, 192, 160, 224, 192, 3},
 };
 u16 chr, dream, points; static u16 points0, graze0;          // compteurs au debut du niveau
-static u16 others, over, paused, flash, kills, moveCel; u16 triche;      // triche : invincible (haut haut bas bas gauche droite gauche droite au menu principal)
+static u16 others, over, quitG, flash, kills, moveCel; u16 triche;      // triche : invincible (haut haut bas bas gauche droite gauche droite au menu principal)
 static u32 score; static u16 joy, joyOld;
 #define CONTINUES 3
 #define EXTRA 6                                 // niveau Extra : partie a part, sans continue
@@ -357,8 +358,8 @@ static void youngUpdate(void) {                 // une boulette sur deux a chaqu
     }
 }
 #define ND 24
-typedef struct { u8 on, a, slot, edge, neg, steep, n, ext, age, move; u16 k, tile, v, d0, d1; s16 x, y; } Dart;      // on : 1 actif, 2 a 12 s'efface ; d0, d1 : debut et fin, en 1/64 px
-static void dartAdd(s16 x, s16 y, u8 a, u16 speed, u16 move, u8 edge); static Dart tr[ND]; static void dartEnd(Dart* d) { d->on = 2; d->v >>= 1; }
+typedef struct { u8 on, a, slot, edge, neg, steep, n, ext, age, move, thin; u16 k, tile, v, d0, d1; s16 x, y; } Dart;      // on : 1 actif, 2 a 12 s'efface ; thin : son troncon est devenu un trait ; d0, d1 : debut et fin, en 1/64 px
+static void dartAdd(s16 x, s16 y, u8 a, u16 speed, u16 move, u8 edge); static Dart tr[ND]; static u16 dKey[16]; static void dartEnd(Dart* d) { d->on = 2; d->v >>= 1; dKey[d->slot] = 0; }
 static void dartsEnd(void) { for (Dart* d = tr; d < tr + ND; d++) if (d->on == 1) dartEnd(d); }
 static const StageData* st0;                    // niveau en cours
 static void boom(s16 x, s16 y) { for (u16 i = 0; i < NB; i++) if (!booms[i].on) { booms[i] = (Boom){x, y, 0, 1}; if (i >= bmHi) bmHi = i + 1; break; } }
@@ -386,9 +387,12 @@ static void fireE(const Tmpl* t0, s16 x, s16 y) {            // Extra : a mi-cha
 }
 // Tir a concentration de TH05 (spawn 1 ou 0x11) : un anneau de 8 points se referme en 32 images la ou etait l'ennemi, puis les boulettes partent de son centre, meme s'il est mort. Huit anneaux au plus, les tirs en trop sont perdus
 #define NG 8
+#define T_GDOTS  (T_BOOM + 56)                  // memes points, emplacements 13, 9, 8, 3 et 2
 #define T_GDOT 9                                // tuile systeme inutilisee : point plein de la couleur 9 d'origine, blanc bleute
 static const u32 gDot[8] = {0, 0x00EEE000, 0x0EEEEE00, 0x0EEEEE00, 0x0EEEEE00, 0x00EEE000, 0, 0};
-static struct { u8 on; s16 x, y, mx, my; Tmpl t; } gath[NG];
+static struct { u8 on, only; u16 at; s16 x, y, mx, my; Tmpl t; } gath[NG];      // only : anneau de charge d'un boss, sans tir au bout
+static u16 gatherR; static u8 gatherQ;           // charge en cours : TH05 lance trois anneaux, a deux images d'ecart (gather_add_only_3stack)
+static void gatherBoss(void);
 static s8 gPt[33][4];                           // deux points par image d'age, les six autres par quarts de tour
 static void gatherInit(void) { for (u16 k = 0; k < 17; k++) { u16 n = 2 + (k >> 1); for (u16 i = 0; i < n; i++) { s16 dx, dy; vel(&dx, &dy, (i * 64 + 32) / n, (4 + 8 * k) * 7 / 12); cPt[k][i][0] = dx; cPt[k][i][1] = dy; } }
     for (u16 f = 0; f < 33; f++) for (u16 k = 0; k < 2; k++) { s16 dx, dy; vel(&dx, &dy, f * 2 + k * 32, ((32 - f) * 7) / 6); gPt[f][k * 2] = dx; gPt[f][k * 2 + 1] = dy; } }
@@ -396,12 +400,13 @@ static void eShoot(const Enemy* e) {
     if ((e->t.spawn & 15) != 1) { fireE(&e->t, e->x, e->y); return; }
     if (e->t.dspread) lastDs = e->t.dspread;
     for (u16 i = 0; i < NG; i++) if (!gath[i].on) {
-        gath[i].on = 1; gath[i].x = e->x + e->t.ox; gath[i].y = e->y + e->t.oy; gath[i].mx = PX(gath[i].x); gath[i].my = PX(gath[i].y);
+        gath[i].on = 1; gath[i].only = 0; gath[i].at = TA(2, T_GDOT); gath[i].x = e->x + e->t.ox; gath[i].y = e->y + e->t.oy; gath[i].mx = PX(gath[i].x); gath[i].my = PX(gath[i].y);
         Tmpl* t = &gath[i].t; *t = e->t; t->ox = t->oy = 0; rankTune(t); t->spawn = (t->spawn & ~15) | RAW; return;      // reglage du rang au depart, vitesse et visee a l'arrivee
     }
 }
 static void gatherUpdate(void) {                // apres les ennemis et le boss : l'image de creation compte
-    for (u16 i = 0; i < NG; i++) if (gath[i].on) { u8 f = ++gath[i].on; if (f == 33) fireE(&gath[i].t, gath[i].x, gath[i].y); else if (f > 33) gath[i].on = 0; }
+    gatherBoss();
+    for (u16 i = 0; i < NG; i++) if (gath[i].on) { u8 f = ++gath[i].on; if (f == 33) { if (gath[i].only) continue; fireE(&gath[i].t, gath[i].x, gath[i].y); } else if (f > 33) gath[i].on = 0; }
 }
 static void gatherDraw(void) {                  // au-dela de deux anneaux, un point sur deux a chaque image
     u16 n = 0; for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].on < 33) n++;
@@ -411,7 +416,7 @@ static void gatherDraw(void) {                  // au-dela de deux anneaux, un p
         for (u16 k = 0; k < 2; k++, p += 2) {
             if (n > 2 && ((frame ^ i ^ k) & 1)) continue;
             s16 a = p[0], b = p[1]; const s16 c[4][2] = {{a, b}, {-b, a}, {-a, -b}, {b, -a}};
-            for (u16 q = 0; q < 4; q++) { s16 X = x + c[q][0], Y = y + c[q][1]; if (X > -8 && X < PF && Y > -8 && Y < PF) spr(X, Y, SZ(1, 1), TA(2, T_GDOT)); }
+            for (u16 q = 0; q < 4; q++) { s16 X = x + c[q][0], Y = y + c[q][1]; if (X > -8 && X < PF && Y > -8 && Y < PF) spr(X, Y, SZ(1, 1), gath[i].at); }
         }
     }
 }
@@ -596,7 +601,7 @@ static __attribute__((noinline)) void enemiesRun(void) {
             if (d) {
                 if (weak) d = divu((u32)d << 2, 5); PTS(d);
                 if (d && e->hp == -2) se(SE_CLANK);
-                if (d && e->hp != -2) { if (d >= (u16)e->hp) { killEnemy(e); continue; } e->hp -= d; }
+                if (d && e->hp != -2) { if (d >= (u16)e->hp) { killEnemy(e); continue; } e->hp -= d; e->on = 0x81; }
             }
         }
         if ((st == 3 || (e->autofire && ++e->afcur >= e->afint)) && e->y < SP(304) && ((u16)(e->x - X + SP(48)) >= SP(96) || (u16)(e->y - Y + SP(48)) >= SP(96))) { e->afcur = 0; if (n7 != 5 || ctx.count < 90) eShoot(e); }
@@ -614,19 +619,35 @@ enum { B_NONE, B_MID, B_SARA, B_LOUISE, B_MID2, B_ALICE, B_MID3, B_DUO, B_YUKI, 
 typedef struct { s16 x, y, hp, hpMax, hpEnd, f; u8 kind, mode, angle, pat, seen, prev, ydir, hurt, dying, speed, side; s16 vx, vy, cx, r; s8 drift; } Boss;
 Boss bo, b2; u16 bossPhase;                     // b2 : Yuki pendant le duo
 static struct { u8 delay, stacks, cw, ccw, speed, frames, spread, balls, interval; } st;
-static struct { u8 on, n, a[8], w; s16 ox[8]; } las; static u8 lasFz; static s16 lfx, lfy;       // lasers issus du boss : n directions, largeur w (dangereux a 8) ; lasFz : origine figee en lfx, lfy
+static struct { u8 on, n, a[8], w, end; s16 ox[8]; } las; static u8 lasFz; static s16 lfx, lfy;       // end : s'amincit puis disparait ; lasers issus du boss : n directions, largeur w (dangereux a 8) ; lasFz : origine figee en lfx, lfy
 static Tmpl tp;
 #define FIRE() shoot(&tp, bo.x, bo.y, FALSE)
 #define FIRES() shoot(&tp, bo.x, bo.y, TRUE)
+static void ringAdd(const Boss* b, bool first) {
+    static const u16 C[5][2] = {{TA(2, T_GDOT), TA(2, T_GDOTS)}, {TA(1, T_GDOT), TA(1, T_GDOTS)}, {TA(1, T_GDOTS), TA(1, T_GDOT)}, {TA(2, T_GDOTS + 1), TA(2, T_GDOTS + 2)}, {TA(2, T_GDOTS + 3), TA(2, T_GDOTS + 4)}};      // couleurs 9 et 8 ; 7 et 6 ; 6 et 7 ; 11 et 10 ; 3 et 2
+    u16 c = b->kind == B_YUMEKO || b->kind == B_SHINKI ? 1 : b->kind == B_EXALICE ? 2 : b->kind == B_MID3 ? 3 : b->kind == B_MID5 ? 4 : 0;
+    for (u16 i = 0; i < NG; i++) if (!gath[i].on) { gath[i].on = gath[i].only = 1; gath[i].at = C[c][!first]; gath[i].mx = PX(b->x); gath[i].my = PX(b->y); return; }
+}
+static void gatherBoss(void) {
+    if (!gatherR) { if (gatherQ == 255) gatherQ = 0; } else if (!gatherQ) gatherQ = 1;
+    if (!gatherQ || gatherQ == 255) return;
+    if (gatherQ & 1) { ringAdd(&bo, gatherQ == 1); if (bo.kind == B_DUO) ringAdd(&b2, gatherQ == 1); }
+    if (++gatherQ > 5) gatherQ = 255;
+}
+static void saraRings(void) {                   // arrivee de Sara : cinq grands anneaux de 32 points se referment sur elle en 32 images, un toutes les 8 images
+    s16 t = bo.f + (bossPhase ? 32 : -224), x = PX(bo.x) - 3, y = PX(bo.y) - 3; if (t < 0) return;
+    for (u16 k = 0; k < 5; k++, t -= 8) if (t >= 0 && t < 32) { u8 a = t * 3; s16 r = (320 - 10 * t) * 7 / 12; for (u16 i = 0; i < 32; i++, a += 8) { s16 dx, dy; vel(&dx, &dy, a, r); spr(x + dx, y + dy, SZ(1, 1), TA(2, k ? T_GDOTS : T_GDOT)); } }
+}
 enum { STAY = 0, RIGHTP = 4, LEFTP = 6, SPIN = 8 };     // images de Sara
 static s16 hitRx;                               // demi-largeur de la cible quand elle n'est pas standard (ailes de Shinki)
 static void hurtBoss(Boss* b, bool hittable) {
     s16 x = PX(b->x), y = PX(b->y), r = b->kind == B_MID && bossPhase < 2 ? 7 : 14; u16 d = hitShots(x, y, hitRx ? hitRx : r, r);
     if (b == &bo && BIGBOSS(bo.kind)) { s16 dx = x - px, dy = y - py; if (dx >= -9 && dx <= 9 && dy >= -9 && dy <= 9) touch = TRUE; }      // boss_hittest_player : le toucher tue
     if (bombT) d >>= 2; d = bossShots(d + bombHits(x, y, hitRx ? hitRx : 14, 14)); PTS(d);              // tirs divises par 4 pendant une bombe
-    b->hurt = d != 0; if (d) se(hittable ? SE_HIT : SE_CLANK); if (hittable) b->hp -= d;
+    b->hurt = d && hittable; if (d) se(hittable ? SE_HIT : SE_CLANK); if (hittable) b->hp -= d;
 }
 static void bossDamage(bool hittable) { hurtBoss(&bo, hittable); }
+#include "explosion.h"
 static void midStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_MID; bo.x = SP(192); bo.y = SP(96); bo.hp = bo.hpMax = 1000; bo.pat = 20; bossPhase = 0; }
 static bool won;                                // la phase s'est terminee par les tirs, pas au temps
 static void phaseWon(bool to, u16 units) {       // cinq objets et des points a chaque changement de phase
@@ -636,14 +657,14 @@ static void phaseWon(bool to, u16 units) {       // cinq objets et des points a 
     if (bo.kind == B_EXALICE) zap(TRUE); else clearBullets();
 }
 static __attribute__((noinline)) void midEnd(u8 item) {
-    s16 x = PX(bo.x), y = PX(bo.y); boom(x, y); boom(x - 12, y - 8); boom(x + 12, y + 8); sparkRing(bo.x, bo.y, 2);
+    md.t = 1; md.r = 0; md.x = PX(bo.x) - 12; md.y = PX(bo.y) - 12; shk(10, 1); sparkRing(bo.x, bo.y, 2);
     static const u8 U[N_STAGES] = {5, 15, 15, 15, 30, 0, 30};
     if (bo.hp <= 0) { zap(FALSE); bonusUnits(U[stageN], 1280, bo.x, bo.y); drop(bo.x, bo.y, item); }
     bo.kind = B_NONE; se(SE_BIG);
 }
 static void midUpdate(void) {
     u16 f = ++bo.f; tp.ox = tp.oy = 0;
-    if (bossPhase == 0) { if (f >= 256) { bossPhase = 1; bo.f = 0; bo.pat = 24; } return; }
+    if (bossPhase == 0) { if (!(f & 7) && f <= 32) rondDark((f >> 3) - 1); if (f >= 256) { bossPhase = 1; bo.f = 0; bo.pat = 24; } return; }
     if (bossPhase == 1) { bossDamage(FALSE); if (f >= 128) { bossPhase = 2; bo.f = 0; bo.mode = 0xE0; } return; }
     if (f % (bo.hp <= 200 ? 12 : 16) == 0) {
         tp.spawn = 0; tp.pat = 0; tp.speed = SP(2); tp.group = BG_SPREAD; tp.spread = 4; tp.dspread = 2; tp.angle = bo.mode; bo.mode += 0x14; FIRES();
@@ -691,7 +712,6 @@ static bool flyB(Boss* b, s16 f, s16 speed, s16 n) {     // deplacement aleatoir
     return FALSE;
 }
 static bool flystep(s16 f) { return flyB(&bo, f, SP(4), 28); }
-static u16 gatherR;                             // rayon de l'anneau de concentration (0 = aucun)
 static void saraStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_SARA; bo.x = SP(192); bo.y = SP(64); bo.hp = bo.hpMax = 4650; bo.hpEnd = 2550; bossPhase = 0; las.on = 0; }
 static bool sel(u16 delay, u16 max) {           // entre deux motifs ; vrai = temps ecoule
     if (!flystep(bo.f - delay)) return FALSE;
@@ -699,7 +719,7 @@ static bool sel(u16 delay, u16 max) {           // entre deux motifs ; vrai = te
     do bo.mode = 1 + (random() & 3); while (bo.mode == bo.prev);
     bo.prev = bo.mode; return FALSE;
 }
-static void nextPhase(s16 hpEnd) { bo.hp = bo.hpEnd; bo.hpEnd = hpEnd; bo.f = 0; bo.mode = 0; bo.seen = 0; bo.prev = 0; bo.pat = STAY; bossPhase++; gatherR = 0; lasFz = 0; se(SE_BLAST); flash = 4; }
+static void nextPhase(s16 hpEnd, u8 type) { bo.hp = bo.hpEnd; bo.hpEnd = hpEnd; bo.f = 0; bo.mode = 0; bo.seen = 0; bo.prev = 0; bo.pat = STAY; bossPhase++; gatherR = 0; lasFz = 0; explSmall(bo.x, bo.y, type); }
 static void ballBlue(u8* a, s8 d) {
     if (bo.f & 1) return;
     tp.spawn = 2; tp.pat = 44; tp.group = BG_SINGLE; tp.angle = *a; tp.speed = 24; FIRE(); *a += d;
@@ -738,7 +758,7 @@ static void sara4(void) {
     u16 f = bo.f;
     if (f == 1) bo.pat = SPIN;
     if (f % 8 == 0) if (++bo.pat >= SPIN + 4) bo.pat = SPIN;
-    if (f == 32) { las.on = 1; las.n = 2; las.w = 0; las.a[0] = 0xE0; las.a[1] = 0xA0; st.spread = 0; st.balls = 1; st.interval = 1; se(SE_LASER); }
+    if (f == 32) { las.on = 1; las.end = lasFz = 0; las.n = 2; las.w = 0; las.a[0] = 0xE0; las.a[1] = 0xA0; st.spread = 0; st.balls = 1; st.interval = 1; se(SE_LASER); }
     if (f <= 32) return;
     if (f == 64) se(SE_LASER_ON);
     if (f >= 64 && las.w < 8) las.w++;
@@ -751,29 +771,33 @@ static void sara4(void) {
     }
     if (f % 64 == 0 && st.balls < 8) st.balls++;
 }
-static u8 slowMo, shake;                         // grande explosion : 64 images au ralenti (une sur deux), secousse de 12 images
 static void bgStage(void); static u8 beaten;                               // faux si le dernier motif s'est termine au temps : pas de bonus
-static void bossEnd(void) { las.on = lasFz = 0; gatherR = 0; if (!bo.dying) { beaten = bo.hp <= 0; bossPhase++; bo.dying = 1; bo.f = 0; se(SE_BOMB); } }
+static void lasStop(void) {                     // plein : il s'amincit sur place en huit images ; encore en visee : il disparait
+    if (!las.on || las.end) return; if (las.w < 8) { las.on = 0; return; }
+    las.end = 1; if (!lasFz) { lasFz = 1; lfx = bo.x; lfy = bo.y; }
+}
+static void bossEnd(void) { lasStop(); gatherR = 0; if (!bo.dying) { beaten = bo.hp <= 0; bossPhase++; bo.dying = 1; bo.f = 0; bo.hurt = 0; } }
 static void bossDying(u8 pat) {                 // 32 images de petites explosions, puis la grande : boulettes converties et bonus
     static const u8 U[N_STAGES] = {10, 10, 10, 70, 65, 65, 200}; u16 f = bo.f; bo.pat = pat;
-    if (f % 10 == 0) boom(PX(bo.x) - 24 + (random() % 48), PX(bo.y) - 24 + (random() % 48));
-    if (f == 32) { shake = 12; slowMo = 1; flash = 10; se(SE_BIG); inv = 255; bgStage(); if (beaten) { zap(FALSE); bonusUnits(bo.kind == B_YUKI ? 50 : U[stageN], 1000, bo.x, bo.y); } }
-    else if (f == 96) { slowMo = 0; bo.kind = B_NONE; over = 2; }
+    if (f == 1) { explSmall(bo.x, bo.y, ET_CIRCLE); se(SE_BOMB); } else if (f == 16) explSmall(bo.x, bo.y, ET_VERT);
+    if (f > 32) blast = 1 + ((f - 32) >> 3);
+    if (f == 32) { explBig(bo.x, bo.y); inv = 255; bgStage(); if (beaten) { zap(FALSE); bonusUnits(bo.kind == B_YUKI ? 50 : U[stageN], 1000, bo.x, bo.y); } }
+    else if (f == 96) { slowMo = blast = 0; bo.kind = B_NONE; over = 2; }
 }
 static void saraUpdate(void) {
     u16 f = ++bo.f; tp.ox = tp.oy = 0;
     switch (bossPhase) {
-    case 0: bossDamage(FALSE); gatherR = f < 224 ? 0 : (256 - f) * 2; if (f >= 256) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
+    case 0: bossDamage(FALSE); if (f >= 256) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
     case 1: bossDamage(FALSE); if (f >= 32) { bossPhase = 2; bo.f = 0; bo.mode = 0; bo.seen = 0; bo.prev = 0; st.delay = 64; } break;
     case 2: {
         bool to = FALSE;
         if (!bo.mode) to = sel(st.delay, 32); else { sara2(); if (!bo.f && st.delay > 12) st.delay -= 12; }
-        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { u8 p = bo.prev; phaseWon(to, 5); nextPhase(450); bo.prev = p; st.frames = 80; }
+        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { u8 p = bo.prev; phaseWon(to, 5); nextPhase(450, ET_NW_SE); bo.prev = p; st.frames = 80; }
         break; }
     case 3: {
         bool to = FALSE;
         if (!bo.mode) to = sel(16, 24); else { sara3(); if (!bo.f && st.frames < 180) st.frames += 24; }
-        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 5); nextPhase(0); }
+        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 5); nextPhase(0, ET_SW_NE); }
         break; }
     case 4: sara4(); bossDamage(TRUE); if (bo.hp <= 0 || f >= 1300) bossEnd(); break;
     default: bossDying(SPIN);
@@ -851,22 +875,22 @@ static void louiseRings(void) {                 // 5 anneaux de 24 qui s'arreten
 static void louiseUpdate(void) {
     u16 f = ++bo.f; bool to = FALSE; tp.ox = tp.oy = 0;
     switch (bossPhase) {
-    case 0: bossDamage(FALSE); gatherR = f < 96 ? 0 : (128 - f) * 2; if (f >= 128) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
+    case 0: bossDamage(FALSE); if (f >= 128) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
     case 1: bossDamage(FALSE); if (f >= 64) { bossPhase = 2; bo.f = 0; bo.mode = 1; bo.seen = 0; bo.speed = 0x18; bo.side = 0; } break;
     case 2:
         if (!bo.mode) { if (drift(16, 96)) { bo.f = 0; bo.mode = 1 + (++bo.seen & 1); to = bo.seen >= 20; } }
         else if (bo.mode == 1) louiseSpiral(); else louiseSweep();
-        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(1900); }
+        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(1900, ET_NW_SE); }
         break;
     case 3: case 6: bossDamage(TRUE); if (f >= 64) { bo.f = 0; bossPhase++; bo.pat = L_OPEN; } break;
     case 4:
         louiseCross(); if (drift(14, 128)) { bo.f = 0; to = ++bo.seen >= 20; }
-        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(500); bo.prev = 0; bo.speed = 0x14; }
+        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(500, ET_SW_NE); bo.prev = 0; bo.speed = 0x14; }
         break;
     case 5:
         if (!bo.mode) { if (drift(48, 48)) { bo.f = 0; bo.mode = 1 + bo.prev; bo.prev ^= 1; to = ++bo.seen >= 20; } }
         else if (bo.mode == 1) louiseLasers(); else louiseRings();
-        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(0); }
+        bossDamage(TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(0, ET_NW_SE); }
         break;
     case 7:
         if ((f & 31) == 0) { tp.spawn = 0x12; tp.group = BG_SPREAD | BG_AIMED; tp.pat = 0; tp.speed = 32; tp.spread = 32; tp.dspread = 2; tp.angle = f & 63 ? -0x1F : 0x1F; FIRES(); se(SE_KILL); }
@@ -1006,7 +1030,7 @@ static void aliceUpdate(void) {
     static const u8 pats[4][3] = {{0, 1, 2}, {1, 2, 4}, {2, 3, 4}, {3, 4, 5}};
     u16 f = ++bo.f;
     switch (bossPhase) {
-    case 0: bossDamage(FALSE); gatherR = f < 96 ? 0 : (128 - f) * 2; if (f >= 128) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
+    case 0: bossDamage(FALSE); if (f >= 128) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
     case 1: bossDamage(FALSE); if (f >= 64) { bossPhase = 2; bo.f = 0; } break;
     case 2:
         aliceGather(); aliceBurst(); bossDamage(TRUE);
@@ -1021,13 +1045,13 @@ static void aliceUpdate(void) {
         bossDamage(TRUE);
         if (to || bo.hp <= bo.hpEnd) {
             phaseWon(to, 7); clearBullets();
-            nextPhase(bossPhase >= 11 ? 0 : bo.hpEnd - 2200); grp++; beamF = 0;
+            nextPhase(bossPhase >= 11 ? 0 : bo.hpEnd - 2200, ET_NW_SE); grp++; beamF = 0;
         }
         break; }
     case 4: case 7: case 10: pupPlace(128, 256, 128, P_NONE, TRUE); if (aliceTo()) { bo.f = 0; bossPhase++; } bossDamage(TRUE); break;
     case 5: case 8: case 11:
         pupPlace(128, 256, 128, P_NONE, TRUE); aliceShield(); bossDamage(TRUE);
-        if (f >= 600) { bonusUnits(5, 1000, bo.x, bo.y); clearBullets(); se(SE_BLAST); flash = 4; bossPhase++; bo.f = 0; bo.mode = 0; shield = 0; pupPlace(320, 64, 96, P_STACK, FALSE); pup[0].f = pup[1].f = 0; }
+        if (f >= 600) { bonusUnits(5, 1000, bo.x, bo.y); clearBullets(); explSmall(bo.x, bo.y, ET_NW_SE); bossPhase++; bo.f = 0; bo.mode = 0; shield = 0; pupPlace(320, 64, 96, P_STACK, FALSE); pup[0].f = pup[1].f = 0; }
         break;
     case 13: pupPlace(64, 320, 128, P_BASE, TRUE); if (aliceTo()) { bo.f = 0; bossPhase++; } bossDamage(TRUE); break;
     case 14:
@@ -1039,18 +1063,27 @@ static void aliceUpdate(void) {
     if (bossPhase >= 3 && !bo.dying) pupUpdate();
 }
 static void dots(s16 x, s16 y, u16 r, u16 n, u8 a) { for (u16 s = 256 / n; n--; a += s) { s16 dx, dy; vel(&dx, &dy, a, r); spr(x + dx - 4, y + dy - 4, SZ(1, 1), TA(2, T_DOT)); } }
+static void drawMirror(void) {                  // avant le bouclier, devant les poupees : un cercle autour de chacune, une image sur deux, puis un disque blanc qui se ferme
+    static u8 cur = 0xFF; if (!shield || shield > 2 || !fxOk) { cur = 0xFF; return; }
+    u16 k = shield == 1 ? 0 : 1 + ((beamF - 32) >> 1), t = TA(2, T_MIR); if (k > 16) k = 16;
+    u16 n = miroir_off[k + 1] - miroir_off[k]; if (k != cur) { cur = k; DMA_queueDma(DMA_VRAM, (void*)(miroir_tiles + miroir_off[k] * 8), T_MIR * 32, n * 16, 2); }
+    if (!k && !(frame & 1)) return;
+    for (u16 i = 0; i < 2; i++) {
+        s16 x = PX(pup[i].x), y = PX(pup[i].y); if (n < 25) { quad4(x, y, n == 16 ? 4 : n == 9 ? 3 : n == 4 ? 2 : 1, t); continue; }
+        quad4(x, y, 4, t); for (u16 q = 0; q < 4; q++) { u16 f = (q & 1 ? 0x800 : 0) | (q & 2 ? 0x1000 : 0); s16 X = q & 1 ? x - 40 : x + 32, Y = q & 2 ? y - 40 : y + 32; spr(X, q & 2 ? y - 32 : y, SZ(1, 4), (t + 16) | f); spr(q & 1 ? x - 32 : x, Y, SZ(4, 1), (t + 20) | f); spr(X, Y, SZ(1, 1), (t + 24) | f); }
+    }
+}
 static void drawPups(void) {
     if (bo.kind != B_ALICE) return;
+    drawMirror();
     u16 b = stageT & 31; s16 bob = (b < 16 ? b : 32 - b) >> 2, x0 = PX(pup[0].x), y0 = PX(pup[0].y);
     for (Pup* p = pup; p < pup + 2; p++) {
         if (!p->on || p->dead) continue;
         s16 x = PX(p->x), y = PX(p->y);
-        if (!(p->hurt && (frame & 1))) spr(x - 12, y - 12 + bob, SZ(3, 3), TA(3, T_ENEMY + (p->pat + (frame & 1)) * 9));
+        spr(x - 12, y - 12 + bob, SZ(3, 3), TA(2, T_ENEMY + (p->pat + (frame & 1)) * 9) | SILH(p->hurt));
         if (bossPhase >= 3 && p->f >= 16 && p->f < 32 && p->fn < P_WAIT && p->x == p->tx && p->y == p->ty) dots(x, y, (32 - p->f) * 2, 6, p->f * 4);
-        if (shield == 1 ? frame & 1 : shield == 2) dots(x, y, shield == 1 ? 37 : (64 - beamF) + 5, 8, frame * 4);
     }
-    if (shield == 2) for (s16 i = 12; i < 75; i += 10) spr(x0 + i - 4, y0 - 4, SZ(1, 1), TA(2, T_DOT));
-    if (shield == 3) { u16 t = TA(3, T_ENEMY + 54 + (beamF < 71 ? 0 : beamF < 79 ? 20 : 40)); spr(x0 - 3, y0 - 8, SZ(4, 2), t); spr(x0 + 29, y0 - 8, SZ(4, 2), t + 8); spr(x0 + 61, y0 - 8, SZ(2, 2), t + 16); }
+    if (shield == 3) { u16 t = TA(2, T_ENEMY + 54 + (beamF < 71 ? 0 : beamF < 79 ? 20 : 40)); spr(x0 - 3, y0 - 8, SZ(4, 2), t); spr(x0 + 29, y0 - 8, SZ(4, 2), t + 8); spr(x0 + 61, y0 - 8, SZ(2, 2), t + 16); }
 }
 // ------------------------------------------------------------------ niveau 4 : mini-boss, Mai et Yuki ensemble (bo = Mai, b2 = Yuki), puis la survivante seule (bo)
 static void mid4Start(void) { memset(&bo, 0, sizeof bo); bo.kind = B_MID4; bo.x = SP(192); bo.y = SP(-32); bo.hp = bo.hpMax = 1100; bossPhase = 0; }
@@ -1079,17 +1112,21 @@ static void mid4Update(void) {
         }
         if (f >= 96) { bo.pat = 0; bo.f = 0; bo.mode = 0; }
     }
-    bo.hurt = 0; if (bo.side) bossDamage(TRUE);
+    bo.hurt = 1; if (bo.side) bossDamage(TRUE);     // dedouble : silhouette blanche
     if (bo.hp <= 0) midEnd(I_BOMB);
 }
 // --- rubans a tete chercheuse du duo : ils freinent, puis accelerent en se tournant d'un cran par image vers le joueur
 #define NR 7
-typedef struct { u8 on, a, spd, h, col; s16 x, y, vx, vy; s16 nx[16], ny[16]; u8 na[16]; } Rib;
+typedef struct { u8 on, a, spd, h, col; s16 x, y, vx, vy; s16 nx[16], ny[16]; u16 sx[16], sy[16], st[16]; } Rib;      // maillons : position pour la collision, puis sprite tout pret (x, y, tuile)
 static Rib rib[NR];
+static void ribPut(Rib* r, u16 h) {              // le maillon h prend la place de la tete
+    u16 i = ((r->a + 4) & 127) >> 3; r->nx[h] = r->x; r->ny[h] = r->y; r->sx[h] = PX(r->x) - 12; r->sy[h] = PX(r->y) - 12;
+    r->st[h] = TA(2, T_ENEMY + r->col * 81) + (i > 8 ? 0x800 | (16 - i) * 9 : i * 9);
+}
 static void ribAdd(s16 x, s16 y, u8 turn, u8 col) {
     for (Rib* r = rib; r < rib + NR; r++) if (!r->on) {
         r->on = 1; r->a = aim(T106(x), T106(y)) + turn; r->spd = 32; r->h = 0; r->col = col; r->x = x; r->y = y; vel(&r->vx, &r->vy, r->a, 32);
-        for (u16 i = 0; i < 16; i++) { r->nx[i] = x; r->ny[i] = y; r->na[i] = r->a; } break;
+        for (u16 i = 0; i < 16; i++) ribPut(r, i); break;
     }
     se(SE_BLAST);
 }
@@ -1097,7 +1134,7 @@ static void ribUpdate(void) {
     s16 qx = mul16(px, 7022) >> 8, qy = mul16(py, 7022) >> 8;           // joueur en unites PC-98
     for (Rib* r = rib; r < rib + NR; r++) {
         if (!r->on) continue;
-        u16 h = r->h = (r->h + 1) & 15, l = (h + 1) & 15; r->nx[h] = r->x; r->ny[h] = r->y; r->na[h] = r->a;
+        u16 h = r->h = (r->h + 1) & 15, l = (h + 1) & 15; ribPut(r, h);
         if ((u16)(r->nx[l] + SP(16)) >= SP(416) || (u16)(r->ny[l] + SP(16)) >= SP(400)) { r->on = 0; continue; }
         for (u16 i = frame & 1; i < 16; i += 2) if ((u16)(r->nx[i] - qx + SP(6)) < SP(12) && (u16)(r->ny[i] - qy + SP(6)) < SP(12)) { touch = TRUE; break; }
         r->x += r->vx; r->y += r->vy;
@@ -1107,10 +1144,18 @@ static void ribUpdate(void) {
         vel(&r->vx, &r->vy, r->a, r->spd);
     }
 }
-static void ribSpr(const Rib* r, s16 x, s16 y, u8 a) { u16 i = ((a + 4) & 127) >> 3, t; t = i > 8 ? 0x800 | (16 - i) * 9 : i * 9; spr(PX(x) - 12, PX(y) - 12, SZ(3, 3), TA(3, T_ENEMY + r->col * 81) + t); }
+static void ribHead(const Rib* r) { u16 i = ((r->a + 4) & 127) >> 3; spr(PX(r->x) - 12, PX(r->y) - 12, SZ(3, 3), TA(2, T_ENEMY + r->col * 81) + (i > 8 ? 0x800 | (16 - i) * 9 : i * 9)); }
+static __attribute__((noinline, optimize("O2"))) void ribDraw(const Rib* r, u16 st) {      // la tete, puis un maillon sur st
+    ribHead(r); VDPSprite* o = sp; u16 n = spi;
+    for (s16 k = r->h - (st == 2 ? 1 : 3), e = r->h - 16; k > e && n < 80; k -= st) {
+        u16 i = k & 15, x = r->sx[i], y = r->sy[i]; if ((u16)(x + 31) >= PF + 39 || (u16)(y + 47) >= 224 + 47) continue;
+        o->y = y + 128; ((u16*)o)[1] = SZ(3, 3) << 8 | ++n; o->attribut = r->st[i]; o->x = x + 128; o++;
+    }
+    sp = o; spi = n;
+}
 // --- boules de neige (destructibles, eclatent en boulettes) et de feu (indestructibles) des combats seuls
 #define NBL 40
-typedef struct { u8 on, fire, age, hurt; s16 x, y, vx, vy, hp; } Ball;
+typedef struct { u8 on, fire, age, hurt; s16 x, y, vx, vy, hp; } Ball; static u8 orb3;      // orb3 : des boules de Shinki apparaissent
 static Ball ball[NBL]; static Tmpl rev;           // rev : tir de represailles d'une boule de neige detruite
 static void ballAdd(u8 a, u8 speed, s16 hp) {      // partent aussi pendant un effacement, comme dans TH05
     speed = tune(speed); for (Ball* b = ball; b < ball + NBL; b++) if (!b->on) { b->on = 1; b->fire = !hp; b->age = 0; b->hurt = 0; b->hp = hp; b->x = bo.x; b->y = bo.y; vel(&b->vx, &b->vy, a, speed); return; }
@@ -1143,11 +1188,11 @@ static bool maiDuo(u16 f) {
         } return f >= 96;
     case 3: if (!(f & 7)) { fireT(x, y, 0x12, BG_SPREAD, 0x40, 64, 46, 8, 12, 0, 0); se(SE_KILL); } return f >= 128;
     case 4:                                         // laser qui suit lentement le joueur
-        if (f == 48) { las.on = 1; las.n = 1; las.w = lasFz = 0; las.a[0] = aim(T106(bo.x), T106(bo.y)); se(SE_LASER); }
+        if (f == 48) { las.on = 1; las.end = lasFz = 0; las.n = 1; las.w = lasFz = 0; las.a[0] = aim(T106(bo.x), T106(bo.y)); se(SE_LASER); }
         if (f == 80) se(SE_LASER_ON);
         if (f >= 80) lasGrow(TRUE);
         if (!(f & 3) && ((f >= 80 && f < 144) || !(f & 7))) { s8 q = aim(T106(bo.x), T106(bo.y)) - las.a[0]; las.a[0] += sgn(q); }
-        if (f >= 160) { las.on = 0; return TRUE; } return FALSE;
+        if (f >= 160) { lasStop(); return TRUE; } return FALSE;
     case 5: if (f == 48) { a = 0x20; d = -4; }
         if (!(f & 3)) { fireT(x, y, 0x10, BG_RING, a, 38, 46, 4, 0, 0, 0); a += d; if (!(f & 15)) { a -= (rnd() & 7) + 16; d = -d; } se(SE_KILL); } return f >= 256;
     default: if (f == 48 || f == 96) ribAdd(bo.x, bo.y, bo.x < b2.x ? 0x40 : -0x40, 0); return f >= 128;
@@ -1177,23 +1222,23 @@ static void duoStart(void) {
     memset(&bo, 0, sizeof bo); bo.kind = B_DUO; bo.x = SP(96); bo.y = SP(64); bo.hp = 4500; b2 = bo; b2.x = SP(288); bo.hpMax = 9000;
     bossPhase = 0; las.on = 0; loser = 0; curB2 = 0xFFFF; memset(rib, 0, sizeof rib); memset(ball, 0, sizeof ball);
 }
-static bool dialog(const Page* p, const u8* mus); static const Page* dlgPage(u16 k);
+static bool dialog(const Page* p, const u8* mus); static const Page* dlgPage(u16 k); static void bossTiles(void);
 static u16 curSara;
 static void soloStart(void) {                       // la survivante parle, change de musique et se bat seule
     if (!loser) bo = b2;
     bo.kind = loser ? B_MAI : B_YUKI; bo.hp = bo.hpMax = loser ? 7800 : 7900; bo.hpEnd = loser ? 5800 : 4600; bo.f = 0; bo.mode = bo.seen = bo.pat = bo.hurt = 0;
-    bossPhase = 0; curSara = 0xFFFF; memset(rib, 0, sizeof rib); dlgBase = loser ? 16 : 8; hard(); XGM2_stop(); dialog(dlgPage(dlgBase + chr * 2), loser ? mus_mai : mus_yuki);
+    bossPhase = 0; curSara = 0xFFFF; memset(rib, 0, sizeof rib); dlgBase = loser ? 16 : 8; hard(); XGM2_stop(); bossTiles(); dialog(dlgPage(dlgBase + chr * 2), loser ? mus_mai : mus_yuki);
 }
 static void duoUpdate(void) {
     static const u8 C[4] = {2, 4, 5, 0}, D[4] = {6, 1, 5, 5}, E[4] = {7, 6, 6, 1};
     u16 f = ++bo.f; u8 end = 0;
     switch (bossPhase) {
-    case 0: hurtBoss(&bo, FALSE); hurtBoss(&b2, FALSE); gatherR = f < 96 ? 0 : (128 - f) * 2; if (f >= 128) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
+    case 0: hurtBoss(&bo, FALSE); hurtBoss(&b2, FALSE); if (f >= 128) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
     case 1: hurtBoss(&bo, FALSE); hurtBoss(&b2, FALSE); if (f >= 64) { bossPhase = 2; bo.f = 0; bo.mode = 1; bo.seen = 0; fnA = fnB = 0; } break;
     case 2:
         if (!bo.mode) {
             bool sw = bo.seen == 9 || bo.seen == 14;    // changement de serie de motifs
-            if (sw && f == 16) { clearBullets(); se(SE_BLAST); flash = 4; }
+            if (sw && f == 16) { clearBullets(); explSmall(bo.x, bo.y, ET_NW_SE); explSmall(b2.x, b2.y, ET_SW_NE); }
             if (duoFly(f - (sw ? 64 : 16))) {
                 bo.f = 0; bo.mode = 1; u8 s = ++bo.seen, k = s & 3;
                 if (s < 10) fnA = fnB = k; else if (s < 15) { fnA = 4; fnB = C[k]; } else if (s < 36) { fnA = D[k]; fnB = E[k]; } else end = 1;
@@ -1205,20 +1250,18 @@ static void duoUpdate(void) {
         }
         s16 sum = bo.hp + b2.hp;
         if ((sum < 5500 && bo.seen < 9) || (sum < 2250 && bo.seen < 14)) { bo.seen = sum < 2250 ? 14 : 9; bo.mode = 0; bo.f = 0; gatherR = 0; if (las.on) { lasFz = 1; lfx = bo.x; lfy = bo.y; } }      // TH05 n'arrete pas le laser de Mai : il reste fige jusqu'a la fin du duo
-        if (lasFz && las.w) lasGrow(TRUE);
+        if (lasFz && las.w && !las.end) lasGrow(TRUE);
         hurtBoss(&bo, TRUE); hurtBoss(&b2, TRUE);
         if (!end) end = bo.hp <= 0 ? 1 : b2.hp <= 0 ? 2 : 0;
-        if (end) { loser = end - 1; bossPhase = 3; bo.f = 0; bo.mode = 0; las.on = lasFz = 0; gatherR = 0; }
+        if (end) { loser = end - 1; bossPhase = 3; bo.f = 0; bo.mode = 0; lasStop(); gatherR = 0; bo.hurt = b2.hurt = 0; }
         break;
     case 3: {
         Boss* b = loser ? &b2 : &bo;
-        if (f == 16) { boom(PX(b->x) - 10, PX(b->y) - 8); boom(PX(b->x) + 10, PX(b->y) + 8); se(SE_BLAST); }
-        if (f >= 32) { bossPhase = 4; bo.f = 0; bo.pat = b2.pat = D_STILL; if (bo.hp <= 0 || b2.hp <= 0) zap(FALSE); memset(rib, 0, sizeof rib); se(SE_BIG); flash = 10; inv = 255; }
+        if (f == 16) explSmall(b->x, b->y, ET_VERT);
+        if (f >= 32) { bossPhase = 4; bo.f = 0; bo.pat = b2.pat = D_STILL; if (bo.hp <= 0 || b2.hp <= 0) zap(FALSE); memset(rib, 0, sizeof rib); explBig(b->x, b->y); inv = 255; bgStage(); }
         break; }
     default: {
-        Boss* b = loser ? &b2 : &bo;
-        if (f < 48 && !(f & 7)) boom(PX(b->x) - 24 + (random() % 48), PX(b->y) - 24 + (random() % 48));
-        if (f >= 64) soloStart(); }
+        blast = 1 + (f >> 3); if (f >= 64) { slowMo = blast = 0; soloStart(); } }
         return;
     }
     ribUpdate();
@@ -1295,7 +1338,7 @@ static bool maiSolo(u16 f) {
         if (f > 32 && f <= 128 && !(f & 3)) { revenge(BG_RANDOM_SPEED, 46, 8, 24); ballAdd(s10, 28, 6); s10 += s11; se(SE_KILL); }
         if (f > 128) { s11 = -s11; s10 = s11 >= 0 ? 0 : 0x80; return TRUE; } return FALSE;
     default:                                        // 4 lasers fixes et colonnes qui rebondissent
-        if (f == 16) { bo.pat = W_SHOOT; u8 k = 16 + (rnd() & 15); las.on = 1; las.n = 4; las.w = 0; las.a[0] = 64 - k - (k >> 1); for (u16 i = 1; i < 4; i++) las.a[i] = las.a[i - 1] + k; s13 = -8; se(SE_LASER); }
+        if (f == 16) { bo.pat = W_SHOOT; u8 k = 16 + (rnd() & 15); las.on = 1; las.end = lasFz = 0; las.n = 4; las.w = 0; las.a[0] = 64 - k - (k >> 1); for (u16 i = 1; i < 4; i++) las.a[i] = las.a[i - 1] + k; s13 = -8; se(SE_LASER); }
         if (f == 48) se(SE_LASER_ON);
         if (f >= 48) { lasGrow(f < 106); if (!las.w) las.on = 0; }
         if (f > 32 && f <= 128 && !(f & 7)) {
@@ -1309,7 +1352,7 @@ static bool maiSolo(u16 f) {
 }
 static void maiLasers(void) {                       // 6 lasers en etoile qui tournent, s'arretent, frappent et repartent
     static s16 w, acc; static s8 dir; static u8 sub, n, a; u16 f = bo.f; s16 x = bo.x, y = bo.y;
-    if (f == 32) { u8 q = rnd(); las.on = 1; las.n = 5 + rank; las.w = 0; for (u16 i = 0; i < las.n; i++) las.a[i] = q + ((i << 8) / las.n); acc = 0; w = 1; dir = 1; n = 0; sub = 0; bo.pat = W_SHOOT; se(SE_LASER); }
+    if (f == 32) { u8 q = rnd(); las.on = 1; las.end = lasFz = 0; las.n = 5 + rank; las.w = 0; for (u16 i = 0; i < las.n; i++) las.a[i] = q + ((i << 8) / las.n); acc = 0; w = 1; dir = 1; n = 0; sub = 0; bo.pat = W_SHOOT; se(SE_LASER); }
     if (f <= 32) return;
     u16 t = (f - 32) & 255;
     if (t == 160) se(SE_LASER_ON);
@@ -1331,14 +1374,14 @@ static void maiLasers(void) {                       // 6 lasers en etoile qui to
 static void phaseEnd(bool to, s16 next) {
     if (!to && bo.hp > bo.hpEnd) return;
     phaseWon(to, 10);
-    las.on = 0; nextPhase(next); bo.pat = W_STILL;
+    { static const u8 T[2][3] = {{ET_NW_SE, ET_HORIZ, ET_NW_SE}, {ET_NW_SE, ET_SW_NE, ET_HORIZ}}; lasStop(); nextPhase(next, T[bo.kind == B_YUKI][(bossPhase - 3) >> 1]); } bo.pat = W_STILL;
 }
 static void soloUpdate(void) {
     bool yu = bo.kind == B_YUKI, to = FALSE, go = FALSE; u16 f = ++bo.f;
     switch (bossPhase) {
     case 0: bossDamage(FALSE); if (f >= 64) { bossPhase = 1; bo.f = 0; se(SE_BOMB); } break;
     case 1: bossDamage(FALSE); if (f >= 64) { bossPhase = 2; bo.f = 0; bo.pat = W_STILL; } break;
-    case 2: bossDamage(FALSE); if (soloTo(SP(192), SP(96))) { bossPhase = 3; bo.f = 0; bo.mode = 1; bo.seen = 0; fnA = yu ? 0 : 10; b2.x = bo.x; b2.y = bo.y + SP(16); flash = 4; se(SE_BLAST); circAdd(bo.x, bo.y, TRUE, 3); } break;
+    case 2: bossDamage(FALSE); if (soloTo(SP(192), SP(96))) { bossPhase = 3; bo.f = 0; bo.mode = 1; bo.seen = 0; fnA = yu ? 0 : 10; b2.x = bo.x; b2.y = bo.y + SP(16); se(SE_BLAST); circAdd(bo.x, bo.y, TRUE, 3); } break;
     case 4: case 6: case 8:
         bossDamage(TRUE); if (!soloTo(SP(192), !yu && bossPhase == 4 ? SP(128) : SP(96))) break;
         bo.f = 0; bo.mode = yu; fnA = ++bossPhase == 5 ? 2 : bossPhase == 7 ? 6 : 4; s14 = 8; s15 = 0x10; s13 = -8; s10 = 0x80; s11 = -4; break;
@@ -1363,11 +1406,17 @@ static void soloUpdate(void) {
     ballUpdate();
 }
 static void drawDuo(void) {                         // rubans, boules, anneau de concentration de Yuki
-    for (Rib* r = rib; r < rib + NR; r++) if (r->on) { ribSpr(r, r->x, r->y, r->a); for (u16 k = 3; k < 16; k += 3) { u16 i = (r->h - k) & 15; ribSpr(r, r->nx[i], r->ny[i], r->na[i]); } }
+    u16 n = 0, st = 0; for (Rib* r = rib; r < rib + NR; r++) if (r->on) n++;
+    if (n) st = n > 5 ? 3 : 2;                        // tete et 8 maillons, comme l'original ; 5 au-dela de cinq trainees, faute de sprites
+    if (n) for (Rib* r = rib; r < rib + NR; r++) if (r->on) ribDraw(r, st);
     if (bo.kind == B_YUKI || bo.kind == B_MAI) for (Ball* b = ball; b < ball + NBL; b++) if (b->on)
-        spr(PX(b->x) - 12, PX(b->y) - 12, SZ(3, 3), TA(3, T_ENEMY + (b->on == 2 ? 12 + (b->age >> 2) : (b->fire ? 4 : 0) + (b->hurt ? 8 : 0) + (b->age & 3)) * 9));
-    if (bo.kind == B_SHINKI) for (Ball* b = ball; b < ball + NBL; b++) if (b->on) spr(PX(b->x) - 12, PX(b->y) - 12, SZ(3, 3), TA(3, T_ENEMY + 81 + (b->on == 3 ? 7 - (b->age >> 2) : b->on == 2 ? 4 + (b->age >> 2) : b->fire) * 9));
-    if (bo.kind == B_DUO && gatherR) dots(PX(b2.x), PX(b2.y), gatherR, 8, bo.f * 3);
+        spr(PX(b->x) - 12, PX(b->y) - 12, SZ(3, 3), TA(2, T_ENEMY + (b->on == 2 ? 12 + (b->age >> 2) : (b->fire ? 4 : 0) + (b->hurt ? 8 : 0) + (b->age & 3)) * 9));
+    if (bo.kind == B_SHINKI && fxOk && orb3) {                  // grosses boules : un disque blanc qui se resserre ; plus de cinq a la fois, une moitie par image
+        static const u8 T[4] = {0, 16, 25, 34}, N[4] = {4, 3, 3, 2}; static u8 many; u8 c = 0;
+        for (Ball* b = ball; b < ball + NBL; b++) if (b->on == 3 && (++c & 1 || many < 6 || (frame & 1)) && (!(c & 1) || many < 6 || !(frame & 1))) { u16 k = (b->age >> 2) & 3; quad4(PX(b->x), PX(b->y), N[k], TA(2, T_ORB + T[k])); }
+        many = orb3 = c;
+    }
+    if (bo.kind == B_SHINKI) for (Ball* b = ball; b < ball + NBL; b++) if (b->on && !(b->on == 3 && fxOk)) spr(PX(b->x) - 12, PX(b->y) - 12, SZ(3, 3), TA(2, T_ENEMY + 81 + (b->on == 3 ? 7 - (b->age >> 2) : b->on == 2 ? 4 + (b->age >> 2) : b->fire) * 9));
 }
 // ------------------------------------------------------------------ niveau 5 : mini-boss, puis Yumeko et ses epees (b2 = Shinki, qui s'en va)
 static void mid5Start(void) { memset(&bo, 0, sizeof bo); bo.kind = B_MID5; bo.x = SP(192); bo.y = SP(-32); bo.hp = bo.hpMax = 1550; bossPhase = 0; }
@@ -1435,7 +1484,7 @@ static void drawSwords(void) {
 #undef D
     for (Sword *s = sw, *const sE = sw + swHi; s < sE; s++) if (s->on) {
         u16 t = s->on == 2 ? (9 + (s->twirl >> 2)) * 9 : T[s->img];
-        spr(PX(s->x) - 12, PX(s->y) - 12, SZ(3, 3), TA(3, T_ENEMY) + t);
+        spr(PX(s->x) - 12, PX(s->y) - 12, SZ(3, 3), TA(2, T_ENEMY) + t);
     }
 }
 enum { Y_STAY = 0, Y_SHOOT = 4, Y_MOVE = 8, Y_SHINKI = 12 };
@@ -1450,7 +1499,7 @@ static bool yumFire(u16 f) {                        // un motif ; vrai quand il 
     if (fnY >= 1) {                                 // concentration avant le tir
         u16 g = fnY == 3 || fnY == 4 ? 0 : 16;
         if (f < g + 16) {
-            gatherR = f > g ? (g + 16 - f) * 2 : 0; if (f != g + (g ? 0 : 4)) return FALSE;
+            gatherR = f >= g && f; if (f != g + (g ? 0 : 4)) return FALSE;
             bo.pat = Y_SHOOT; se(SE_CHARGE);
             switch (fnY) {
             case 2: case 5: fast = 0; len = 32; itv = fnY == 2 ? RK(20, 10, 6, 6) : RK(48, 32, 24, 24); break;
@@ -1484,7 +1533,7 @@ static bool yumFire(u16 f) {                        // un motif ; vrai quand il 
                 se(SE_LASER_ON); swordRandom(); swordRandom();
             }
         }
-        if (!fast && bo.hp - bo.hpEnd < (fnY == 2 ? 600 : 500)) { fast = 1; itv = fnY == 2 ? RK(16, 8, 4, 4) : RK(34, 28, 20, 20); len = RK(40, 48, 52, fnY == 2 ? 52 : 48); clearBullets(); swordClear(); se(SE_BLAST); flash = 4; }
+        if (!fast && bo.hp - bo.hpEnd < (fnY == 2 ? 600 : 500)) { fast = 1; itv = fnY == 2 ? RK(16, 8, 4, 4) : RK(34, 28, 20, 20); len = RK(40, 48, 52, fnY == 2 ? 52 : 48); clearBullets(); swordClear(); explSmall(bo.x, bo.y, ET_CIRCLE); }
         return FALSE; }
     case 3:                                         // quatre branches qui se croisent
         if (!(f & 7)) {
@@ -1524,7 +1573,7 @@ static bool yumMove(u16 f) {                        // glisse 64 images dans une
 }
 static void yumNext(bool to, s16 next) {
     phaseWon(to, 10);
-    if (!to) swordClear(); nextPhase(next); bo.pat = Y_STAY;
+    if (!to) swordClear(); nextPhase(next, bossPhase == 2 ? ET_CIRCLE : bossPhase == 5 ? ET_HORIZ : ET_NW_SE); bo.pat = Y_STAY;
 }
 static void yumekoUpdate(void) {
     u16 f = ++bo.f; bool to = FALSE;
@@ -1604,6 +1653,7 @@ static void beam(u16 i, s16 bx, s16 by, u8 a, u8 w, u8 edge) {       // w : epai
 static const u8 LZW[9] = {1, 1, 1, 2, 2, 3, 4, 4, 5};      // epaisseur PC-98 -> Megadrive
 static void lasers(void) {
     if (!las.on) { if (bo.kind != B_EXALICE) memset(lzKey, 0, sizeof lzKey); return; }
+    if (las.end && !--las.w) { las.on = 0; return; }
     s16 by = PX(lasFz ? lfy : bo.y); bool full = las.w >= 8, thin = bo.kind == B_SHINKI;                      // ceux de Shinki font 6 pixels au lieu de 8, d'une autre couleur
     for (u16 i = 0; i < las.n; i++) {
         s16 bx = PX((lasFz ? lfx : bo.x) + las.ox[i]), c = sin_tab[las.a[i] + 64], s = sin_tab[las.a[i]], dx = px - bx, dy = py - by;
@@ -1616,7 +1666,7 @@ static void lasers(void) {
 // Lasers projetes (Louise, Alice, Yumeko, Alice Extra) : pleins ; ils s'allongent depuis leur origine, puis s'en detachent. Angle fixe : le troncon n'est dessine qu'au depart
 static u8 dTurn;
 static void dartAdd(s16 x, s16 y, u8 a, u16 speed, u16 move, u8 edge) {     // x, y : unites PC-98 ; vitesse en 1/16 px PC-98 ; move : images avant de se detacher
-    static u16 key[16]; const u16 base = bo.kind == B_LOUISE ? 0 : bo.kind == B_EXALICE ? 122 : 117, N = bo.kind == B_LOUISE ? 16 : bo.kind == B_EXALICE ? 10 : 11;
+    u16* const key = dKey; const u16 base = bo.kind == B_LOUISE ? 0 : bo.kind == B_EXALICE ? 122 : 117, N = bo.kind == B_LOUISE ? 16 : bo.kind == B_EXALICE ? 10 : 11;
     Dart *d = NULL, *e; u16 used = 0; for (e = tr; e < tr + ND; e++) if (e->on) used |= 1 << e->slot; else d = e; if (!d) return; trOn = 1;
     if (!used) memset(key, 0, sizeof key);          // la place a pu servir a autre chose
     u16 q = a & 127; bool neg = q > 64; if (neg) q = 128 - q; bool steep = q >= 32;
@@ -1626,17 +1676,22 @@ static void dartAdd(s16 x, s16 y, u8 a, u16 speed, u16 move, u8 edge) {     // x
         for (u16 j = 0; j < N; j++) { if (++dTurn >= N) dTurn = 0; if (!(used & (1 << dTurn))) break; }
         static u8 r; if (++r >= NLZ) r = 0; i = dTurn; key[i] = K; beamDraw(lzPix + r * LZ_RAM, T_ENEMY + base + i * 12, q, edge, k, ext, n);
     }
-    d->on = 1; d->a = a; d->slot = i; d->edge = edge; d->neg = neg; d->steep = steep; d->n = n; d->ext = ext; d->age = 0; d->move = move; d->k = k; d->tile = T_ENEMY + base + i * 12;
+    d->on = 1; d->thin = 0; d->a = a; d->slot = i; d->edge = edge; d->neg = neg; d->steep = steep; d->n = n; d->ext = ext; d->age = 0; d->move = move; d->k = k; d->tile = T_ENEMY + base + i * 12;
     d->x = T106(x) >> 2; d->y = T106(y) >> 2; d->v = divu(speed * 7, 3); d->d0 = d->d1 = 14 * 64;
 }
 static void dartXY(const Dart* d, s16* x, s16* y) { s16 l = d->d0 >> 2; *x = d->x + (s16)(mul16(sin_tab[d->a + 64], l) >> 8); *y = d->y + (s16)(mul16(sin_tab[d->a], l) >> 8); }
+static void dartThin(Dart* d) {                 // efface : le troncon plein laisse la place a un trait fin, trace deux fois (TH05 : deux lignes blanches qui s'ecartent)
+    u16 q = d->a & 127; if (q > 64) q = 128 - q; u16 big = sin_tab[d->steep ? q : q + 64], ext = divu((1 << 8) + (big >> 1), big), n = (((24 * d->k) >> 8) + ext + 7) >> 3;
+    DMA_queueDma(DMA_VRAM, (void*)(beam_tiles + beam_off[q + 65] * 8), d->tile * 32, n * 48, 2);
+    for (Dart* e = tr; e < tr + ND; e++) if (e->on && e->slot == d->slot) { e->thin = 1; e->ext = ext; e->n = n; }
+}
 static void darts(void) {                       // une fois par image de jeu
-    if (!trOn) return; trOn = 0;
+    if (!trOn) return; trOn = 0; u16 nt = 4;
     for (Dart* d = tr; d < tr + ND; d++) if (d->on) {
         trOn = 1;
         if (clearT && d->on == 1) dartEnd(d);
         d->d1 += d->v; if (d->age >= d->move) d->d0 += d->v; else d->age++;
-        if (d->on > 1 && ++d->on > 12) { d->on = 0; continue; }
+        if (d->on > 1) { if (++d->on > 12) { d->on = 0; continue; } if (!d->thin && nt) { nt--; dartThin(d); } }
         s16 x, y; dartXY(d, &x, &y); if ((u16)(x + 128) >= (PF + 16) * 16 || (u16)(y + 128) >= 240 * 16) { d->on = 0; continue; }
         if (d->on > 1) continue;
         s16 c = sin_tab[d->a + 64], s = sin_tab[d->a], dx = px - (x >> 4), dy = py - (y >> 4); s32 t = mul16(dx, c) + mul16(dy, s);
@@ -1644,13 +1699,14 @@ static void darts(void) {                       // une fois par image de jeu
     }
 }
 static void drawDarts(void) {
-    if (trOn) for (Dart* d = tr; d < tr + ND; d++) if (d->on && !(d->on > 1 && (frame & 1))) {       // efface : clignote en ralentissant
+    if (trOn) for (Dart* d = tr; d < tr + ND; d++) if (d->on && (d->on == 1 || d->thin || !(frame & 1))) {
         s16 x, y; dartXY(d, &x, &y); u8 st = d->steep, n = d->n; s16 mj = sin_tab[st ? d->a : d->a + 64], sk = d->neg ? -(s16)d->k : d->k;
-        if (d->age < d->move && d->edge != 7) spr((x >> 4) - 8, (y >> 4) - 8, SZ(2, 2), TA(d->edge == 13 ? 2 : 3, T_BEAM));
+        if (d->on == 1 && d->age < d->move && d->edge != 7) spr((x >> 4) - 8, (y >> 4) - 8, SZ(2, 2), TA(d->edge == 13 ? 2 : 3, T_BEAM));
         s16 L = mul16(abs(mj), (d->d1 - d->d0) >> 6) >> 8; if (L < 8) continue;
         s16 M0 = st ? y : x, m0 = (st ? x : y) - d->ext * 8 - (d->neg ? (n * 8 - d->ext) << 4 : 0); m0 -= mul16(M0 & 15, sk) >> 8; M0 >>= 4;
         u16 at = TA(2, d->tile) | (d->neg ? st ? 0x800 : 0x1000 : 0), size = st ? SZ(n, 3) : SZ(3, n);
-        for (s16 o = 0;; o += 24) {                 // le dernier troncon recouvre un peu le precedent
+        s16 ec = d->thin ? divu((u32)(mulu(d->on * 2 + 4, 14) / 3) << 8, abs(mj)) : 0; m0 -= ec;      // ecart de chaque trait, en 1/16 px le long du petit axe
+        for (u16 t = 0; t <= d->thin; t++, m0 += ec << 1) for (s16 o = 0;; o += 24) {                 // le dernier troncon recouvre un peu le precedent
             bool last = o + 24 >= L; if (last) o = max(L - 24, 0);
             s16 j = mj < 0 ? -o - 24 : o, z = (m0 + (s16)(mul16(j, sk) >> 4)) >> 4;
             if (st) spr(z, M0 + j, size, at); else spr(M0 + j, z, size, at);
@@ -1678,7 +1734,6 @@ static void bgScroll(void) {                    // meme rythme que l'original, t
         if (scRow == 0) { scRow = 4; scSpeed = st0->speeds[++scIdx]; if (!scSpeed) scEnd = 1; } else scRow--;
     }
 }
-static void bgBoss(void) { picOff(); hard(); bbT = st0->bossBg; bbN = st0->nBossBg; VDP_loadTileData(st0->bossBg, T_BOSSBG, st0->nBossBg, DMA); DMA_doDma(DMA_VRAM, (void*)st0->bossMap, VR_B, 1024, 2); scPix = 0; scEnd = 1; }
 #define T_ENEMY2 (T_DYN + 48)                     // Extra : images d'ennemis 28 a 39
 static void enemyTiles(void) {                  // face a Alice, ses poupees et le bouclier prennent la place des ennemis
     const u32* t = st0->enemy; u16 n = st0->nEnemy;
@@ -1686,13 +1741,16 @@ static void enemyTiles(void) {                  // face a Alice, ses poupees et 
     hard(); if (n > 252) { VDP_loadTileData(t + 252 * 8, T_ENEMY2, n - 252, DMA); n = 252; } VDP_loadTileData(t, T_ENEMY, n, DMA); VDP_loadTileData(gDot, T_GDOT, 1, CPU); VDP_loadTileData(cDot, T_CDOT, 1, CPU);
 }
 static u16 pal0, pal1, tone;                    // couleurs 0 et 1 hors eclair ; eclaircissement general 0-8
-static u16 palBuf[64], starCol;                  // starCol : couleur des particules de Shinki (0 = aucune)
+static bool dimmed; static u16 dim(u16 c);
+static u16 palBuf2[2][64], *palBuf = palBuf2[0], starCol;                 // starCol : couleur des particules de Shinki (0 = aucune)
 static void setTone(u16 k) {
     if (k == tone || toneLock) return;
-    tone = k;
+    u16 L[8]; for (u16 v = 0; v < 8; v++) L[v] = v + (((7 - v) * k) >> 3);
+    tone = k; palBuf = palBuf == palBuf2[0] ? palBuf2[1] : palBuf2[0];      // l'autre attend peut-etre encore son envoi
     for (u16 i = 0; i < 64; i++) {
         u16 c = !i ? pal0 : i == PULSE_SLOT && starCol ? starCol : pal_data[i], o = 0;
-        for (u16 h = 1; h <= 9; h += 4) { u16 v = (c >> h) & 7; o |= (v + (((7 - v) * k) >> 3)) << h; }
+        if (!k) o = c; else if (k == 4) o = (c + ((~c & 0x0EEE) >> 1)) & 0x0EEE;      // cas frequents : normal, a mi-chemin du blanc
+        else o = L[(c >> 1) & 7] << 1 | L[(c >> 5) & 7] << 5 | L[(c >> 9) & 7] << 9;
         palBuf[i] = o;
     }
     pal1 = palBuf[1]; DMA_queueDma(DMA_CRAM, palBuf + 2, 4, 62, 2);
@@ -1730,7 +1788,7 @@ static void sky(void) {                         // niveau 2, une fois par image 
     if (t < 330) { u16 q = t - 304; setTone(q >= 24 ? 0 : ((96 - q * 4) * 8) / 100); return; }
     if (!(t & 3)) {
         if (!pulseDn) { if (++pulse >= 0x3F) pulseDn = 1; } else if (--pulse <= 0x20) pulseDn = 0;
-        pal0 = RGBK(pulse * 2, pulse * 4); palSet(PULSE_SLOT, pal0);
+        pal0 = starCol = RGBK(pulse * 2, pulse * 4); palSet(PULSE_SLOT, dimmed ? dim(pal0) : pal0);      // starCol : reste juste apres une bombe ou un eclaircissement
     }
     u16 n = NSTAR; if (openT < NSTAR * 2) { n = openT >> 1; openT++; }                       // apparition progressive
     for (u16 i = 0; i < n; i++) {
@@ -1747,10 +1805,10 @@ static void bgPlan(u8 k) {                          // 0 rien, 1 ailes blanches,
     static const struct { const u32* t; const u16* m; u16 n; } P[3] = {{plan_tiles0, plan_map0, sizeof plan_tiles0 / 32}, {plan_tiles1, plan_map1, sizeof plan_tiles1 / 32}, {plan_tiles2, plan_map2, sizeof plan_tiles2 / 32}};
     hard(); wings = k < 3 ? k : 0; scPix = 0;
     if (!k) { bbN = 0; VDP_fillTileMapRect(BG_B, 0, 0, 0, 32, 32); return; }
-    bbT = P[k - 1].t; bbN = P[k - 1].n; if (pic && pic != P_DONE) { if (pic == P_BACK) picStep = 0; else if (pic == P_END) picOff(); } else VDP_loadTileData(P[k - 1].t, T_BOSSBG, P[k - 1].n, DMA); DMA_doDma(DMA_VRAM, (void*)P[k - 1].m, VR_B, 1024, 2);
+    bbT = P[k - 1].t; bbN = P[k - 1].n; if (pic && pic != P_DONE) { if (pic == P_BACK) picStep = 0; else if (pic == P_END) picOff(); } else VDP_loadTileData(P[k - 1].t, T_BOSSBG, P[k - 1].n, DMA); { u16 r = k == 3 ? 19 : 0; DMA_doDma(DMA_VRAM, (void*)P[k - 1].m, VR_B + r * 64, 288, 2); if (r) VDP_fillTileMapRect(BG_B, 0, 0, 0, 32, r); VDP_fillTileMapRect(BG_B, 0, 0, r + 9, 32, 23 - r); }
 }
 static void orbAdd(s16 x, s16 y, u8 a, u8 speed, u8 col) {      // grosses boules : 16 images pour apparaitre, indestructibles
-    for (Ball* b = ball; b < ball + NBL; b++) if (!b->on) { b->on = 3; b->fire = col; b->age = 0; b->x = x; b->y = y; vel(&b->vx, &b->vy, a, tune(speed)); return; }
+    for (Ball* b = ball; b < ball + NBL; b++) if (!b->on) { b->on = orb3 = 3; b->fire = col; b->age = 0; b->x = x; b->y = y; vel(&b->vx, &b->vy, a, tune(speed)); return; }
 }
 static void orbClear(void) { for (Ball* b = ball; b < ball + NBL; b++) if (b->on == 1) { b->on = 2; b->age = 0; b->vx >>= 1; b->vy >>= 1; } }      // celles qui apparaissent finissent d'abord
 static void orbUpdate(void) {
@@ -1767,7 +1825,7 @@ static void orbUpdate(void) {
 static void cheeto(u8 a, u8 v) {                          // trainee jaune a tete chercheuse
     for (Rib* r = rib; r < rib + NR; r++) if (!r->on) {
         r->on = 1; r->a = a; r->spd = v; r->h = 0; r->col = 0; r->x = bo.x; r->y = bo.y; vel(&r->vx, &r->vy, a, v);
-        for (u16 i = 0; i < 16; i++) { r->nx[i] = bo.x; r->ny[i] = bo.y; r->na[i] = a; } break;
+        for (u16 i = 0; i < 16; i++) ribPut(r, i); break;
     }
     se(SE_KILL);
 }
@@ -1776,7 +1834,7 @@ static s16 wingY(void) { return bo.y - (s16)(random() & 1023) + SP(16); }
 static bool shFly(s16 f) { if (f < 0) return FALSE; bool e = flystep(f); bo.pat = e ? K_STILL : bo.pat == LEFTP ? K_LEFT : K_RIGHT; return e; }
 static bool shFire(u16 f) {                         // phases 2 et 3, un motif ; vrai quand il est fini
     static u8 a, v; static s8 d; s16 x = bo.x, y = bo.y;
-    if (f < 32) { gatherR = f > 16 ? (32 - f) * 2 : 0; if (f == 2) { bo.pat = K_CAST; se(SE_CHARGE); } return FALSE; }
+    if (f < 32) { gatherR = f >= 16; if (f == 2) { bo.pat = K_CAST; se(SE_CHARGE); } return FALSE; }
     gatherR = 0; if (f == 32) { a = rnd(); d = random() & 1 ? 2 : -2; v = 32; }
     switch (fnS) {
     case 0: if (!(f & 3)) { fireT(x, y, 0x12, BG_RING, a, v, 45, 16, 0, 0, 0); v += 8; a += d; se(SE_BLAST); } return f >= 60;
@@ -1788,13 +1846,13 @@ static bool shFire(u16 f) {                         // phases 2 et 3, un motif ;
     }
 }
 static bool wingOpen(u16 f) {                       // six rayons s'ecartent, puis les ailes se deploient
-    if (f == 16) { static const u8 A[6] = {0x50, 0x48, 0x40, 0x40, 0x38, 0x30}; las.on = 1; las.n = 6; las.w = 0; memcpy(las.a, A, 6); se(SE_CHARGE); bo.pat = K_CAST; s15 = s14 = 0; }
+    if (f == 16) { static const u8 A[6] = {0x50, 0x48, 0x40, 0x40, 0x38, 0x30}; las.on = 1; las.end = lasFz = 0; las.n = 6; las.w = 0; memcpy(las.a, A, 6); se(SE_CHARGE); bo.pat = K_CAST; s15 = s14 = 0; }
     if (f <= 16) return FALSE;
     if (las.a[2] < 0x80) { if (stageT & 1) { for (u16 i = 0; i < 3; i++) { las.a[i]++; las.a[i + 3]--; } setTone((++s14 * 8) / 100); } return FALSE; }
     if (!s15) {
         for (u16 i = 0; i < 50; i++) fireT(wingX(), wingY(), 0x12, BG_SINGLE, 0x10 + rnd() % 0x60, 24 + (rnd() & 63), 44, 0, 0, 0, 0);
-        bgPlan(1); las.w = 2; se(SE_BLAST); flash = 4;
-    } else { if (las.w < 8) las.w++; setTone(stageT & 1 ? 4 : 0); if (s15 >= 8) { setTone(0); las.on = 0; return TRUE; } }
+        bgPlan(1); las.w = 2; se(SE_BLAST); shk(8, 1);
+    } else { if (las.w < 8) las.w++; setTone(stageT & 1 ? 4 : 0); if (s15 >= 8) { setTone(0); lasStop(); return TRUE; } }
     s15++; return FALSE;
 }
 static void wingRain(u16 f) {
@@ -1816,7 +1874,7 @@ static void wingDevil(u16 f) {                      // quatre colonnes de tirs t
     static u8 in, out, dir, intro, itv, li, lo, ld; static const s16 C[4] = {SP(96), SP(32), SP(-32), SP(-96)};
     if (f < 192) return;
     if (f == 192) { in = 0x20; out = 0; itv = RK(64, 40, 32, 28); intro = dir = 0; li = lo = 0x40; ld = 0; ldT = ldOn = ldFast = 0; }
-    if ((bo.hp <= 5600 || f >= 1800) && !ldT) { las.on = 1; las.n = 4; las.w = 0; for (u16 i = 0; i < 4; i++) { las.a[i] = 0x40; las.ox[i] = C[i]; } lasFz = 1; lfx = bo.x; lfy = bo.y; ldT = 1; se(SE_LASER); }
+    if ((bo.hp <= 5600 || f >= 1800) && !ldT) { las.on = 1; las.end = lasFz = 0; las.n = 4; las.w = 0; for (u16 i = 0; i < 4; i++) { las.a[i] = 0x40; las.ox[i] = C[i]; } lasFz = 1; lfx = bo.x; lfy = bo.y; ldT = 1; se(SE_LASER); }
     if (f % itv == 0 && intro) { s16 x = wingX(), y = wingY(); orbAdd(x, y, aim(T106(x), T106(y)), 60, 1); }
     if (!(f & 3)) {
         if (out == 0x40) intro = 1;
@@ -1837,7 +1895,7 @@ static void wingDevil(u16 f) {                      // quatre colonnes de tirs t
     else if (!(f & 7)) {
         las.a[0] = lo; las.a[1] = li; las.a[2] = 0x80 - li; las.a[3] = 0x80 - lo;
         if (!ld) { lo++; li--; if (li == 0x38) ld = 1; } else { lo--; li++; if (li == 0x41) ld = 0; }
-        if (!ldFast && (bo.hp <= 3800 || f >= 2500)) { ldFast = 1; itv = RK(52, 20, 16, 12); se(SE_BIG); flash = 4; }
+        if (!ldFast && (bo.hp <= 3800 || f >= 2500)) { ldFast = 1; itv = RK(52, 20, 16, 12); explSmall(bo.x, bo.y, ET_CIRCLE); }
     }
 }
 static void lastSpirals(u16 f) {
@@ -1853,9 +1911,9 @@ static void lastSpirals(u16 f) {
 // Decor anime : particules (fusent du centre, tombent, remontent, fument) et deux lignes de points
 static struct { s16 x, y, r; u8 a; } ln[2]; static s16 fall; static u8 lnN;
 static void shBg(void) {
-    u16 p = bossPhase; u8 m = p == 0 || (p == 1 && bo.f < 32) ? 0 : p < 4 ? 1 : p < 8 ? 2 : p < 12 ? 3 : 4;
+    u16 p = bossPhase; u8 m = p < 2 ? 0 : p < 4 ? 1 : p < 8 ? 2 : p < 12 ? 3 : 4;
     if (m != bgM) {
-        bgM = m; if (m == 1) { bgPlan(0); pal0 = 0; flash = 4; wBlue = wRed = 0; } if (m == 4) { bgPlan(3); wBlue = 0; wRed = 0x60; }
+        bgM = m; if (m == 1) { bgPlan(0); pal0 = 0; wBlue = wRed = 0; } if (m == 4) { bgPlan(3); wBlue = 0; wRed = 0x60; }
         starCol = m == 4 ? 0x0008 : 0x0E00; fall = m == 2 ? 0 : fall; lnN = 0;
         for (u16 i = 0; i < 16 && m != 3; i++) { star[i].on = m != 1; starOn = 1; star[i].x = random() % FX(PF); star[i].y = random() % FX(PF); star[i].z = m == 4 ? 48 : 16 + (random() & 47); star[i].vy = m == 4 ? -40 - (s16)(random() & 127) : 0; }
         for (u16 i = 0; i < 2 && m < 3; i++) { ln[i].a = i ? 0xC0 : 0x40; ln[i].r = m == 1 ? 16 : SP(256); ln[i].x = i ? SP(320) : SP(64); ln[i].y = SP(216); }
@@ -1891,7 +1949,7 @@ static void drawLines(void) {
     }
 }
 static void wingEdge(void) {                        // touchee : le contour des ailes change de couleur une image sur deux, comme les images d'origine
-    bool h = wings && bo.hurt && (frame & 1); if (h == lined) return;
+    bool h = wings && bo.hurt; if (h == lined) return;
     lined = h; palSet(EDGE1, h && wings == 1 ? EDGE1_HIT : pal_data[EDGE1]); palSet(EDGE2, h && wings == 2 ? EDGE2_HIT : pal_data[EDGE2]);
 }
 static void shinkiStart(void) {
@@ -1900,12 +1958,12 @@ static void shinkiStart(void) {
 }
 static void shNext(bool to, s16 next) {
     phaseWon(to, bossPhase < 4 ? 10 : 25);
-    las.on = 0; if (!to) orbClear(); nextPhase(next);
+    lasStop(); if (!to) orbClear(); if (bossPhase == 10) shk(16, 1); nextPhase(next, bossPhase < 4 ? ET_NW_SE : bossPhase == 6 || bossPhase == 9 ? ET_SW_NE : ET_HORIZ);
 }
 static void shinkiUpdate(void) {
     u16 f = ++bo.f; bool to = FALSE; static const u8 RX[4] = {29, 20, 26, 29};      // ailes : cible plus large, selon le personnage
     switch (bossPhase) {
-    case 0: bossDamage(FALSE); gatherR = f < 160 ? 0 : (192 - f) * 2; if (f >= 192) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
+    case 0: bossDamage(FALSE); if (f >= 192) { bossPhase = 1; bo.f = 0; gatherR = 0; se(SE_BOMB); } break;
     case 1: bossDamage(FALSE); if (f >= 64) { bossPhase = 2; bo.f = 0; bo.mode = 1; fnS = 0; } break;
     case 2: case 3:
         if (bo.mode) { if (shFire(f)) { bo.f = 0; bo.mode = 0; bo.pat = K_STILL; } }
@@ -1922,7 +1980,7 @@ static void shinkiUpdate(void) {
         break; }
     case 8:
         bossDamage(TRUE); if (f == 128) se(SE_CHARGE); if (f >= 160 && f < 192) bo.y += f & 1 ? SP(2) : SP(-2);
-        if (f == 192) { for (u16 i = 0; i < 16; i++) orbAdd(wingX(), wingY(), 0x20 + (rnd() & 63), 32 + (rnd() & 63), 1); bgPlan(2); se(SE_BLAST); flash = 4; }
+        if (f == 192) { for (u16 i = 0; i < 16; i++) orbAdd(wingX(), wingY(), 0x20 + (rnd() & 63), 32 + (rnd() & 63), 1); bgPlan(2); se(SE_BLAST); shk(8, 1); }
         if (f >= 200) { bossPhase = 9; bo.f = 0; } break;
     case 11: bossDamage(TRUE); setTone(f & 1 ? 0 : 4); if (f > 16) { setTone(0); bossPhase = 12; bo.pat = K_STILL; hitRx = 0; se(SE_BOMB); memset(las.ox, 0, sizeof las.ox); } break;
     case 12: lastSpirals(f); bossDamage(TRUE); if (bo.hp <= 0 || f >= 3000) { orbClear(); memset(rib, 0, sizeof rib); bossEnd(); } break;
@@ -1930,15 +1988,18 @@ static void shinkiUpdate(void) {
     }
     orbUpdate(); ribUpdate(); shBg(); if (wings) scPix = PX(bo.y) - 40; wingEdge();
 }
+#include "entree.h"
 #include "extra.h"
 static void bgStage(void) {                    // comme l'original : le decor du niveau revient a la grande explosion du boss
-    if (stageN == 1 || stageN == 5) return;
-    picOff(); hard(); u16 p = scMD >> 5; for (u16 r = p >> 3; r < (p >> 3) + 29; r++) { bgRow(r); DMA_flushQueue(); }
-    scPix = p; pal0 = st0->pal0; hexOn = 0; bbN = 0; fw[0].on = fw[1].on = 0; DMA_queueDma(DMA_CRAM, (void*)(pal_data + 2), 4, 14, 2);
+    if (stageN == 5) return;
+    picOff(); hard(); { u16 v = vtimer; while (vtimer == v); } if (stageN == 1) VDP_fillTileMapRect(BG_B, 1, 0, 0, 32, 32); u16 p = scMD >> 5; for (u16 r = p >> 3; r < (p >> 3) + 29; r++) { bgRow(r); DMA_flushQueue(); }
+    VDP_fillTileMapRect(BG_B, 1, 28, 0, 4, 32);      // colonnes hors champ en noir : la secousse les decouvre
+    scPix = p; if (stageN != 1) pal0 = st0->pal0; hexOn = 0; bbN = 0; fw[0].on = fw[1].on = 0; if (stageN != 1) DMA_queueDma(DMA_CRAM, (void*)(pal_data + 2), 4, 14, 2);
 }
 static void loadStage(u16 n) {                  // tuiles, decor et palette d'un niveau
     bbN = 0; pic = toneLock = 0; pubB = VR_B; stageN = n; st0 = &stages[n]; hard(); VDP_loadTileData(st0->bg, T_STAGE, st0->nBg, DMA); enemyTiles();
-    PAL_setColors(0, pal_data, 64, CPU); pal0 = st0->pal0; pal1 = pal_data[1]; tone = 0; openT = 0; starCol = 0; wings = bgM = lined = hexOn = 0; hitRx = 0; memset(star, 0, sizeof star); bgInit();
+    fxLoad(); DMA_flushQueue(); memset(spl, 0, sizeof spl); splN = 0;
+    PAL_setColors(0, pal_data, 64, CPU); pal0 = st0->pal0; pal1 = pal_data[1]; tone = 0; openT = bbOn = 0; starCol = 0; wings = bgM = lined = hexOn = 0; hitRx = 0; memset(star, 0, sizeof star); bgInit();
 }
 
 // ------------------------------------------------------------------ joueur
@@ -1951,16 +2012,17 @@ static const char* const rankName[5] = {"  EASY  ", " NORMAL ", "  HARD  ", "LUN
 static void respawn(void) { px = 112; py = 214; lockT = 32; clearT = 32; }      // revient par le bas, commandes bloquees
 // Le milieu du corps (sans ruban ni pointe de chapeau) tombe sur le point de collision, pose par pose : droit, gauche, droite
 static const s8 plDx[12] = {-1, 1, -1, 0, 0, -2, 0, 0, 0, 0, 1, -2}, plDy[4] = {0, 1, -2, -1};
-static void playerSpr(void) { spr(px - 12 + plDx[chr * 3 + moveCel], py - 16 + plDy[chr], SZ(3, 4), TA(1, T_DYN)); }
+static void playerSpr(u16 pal) { spr(px - 12 + plDx[chr * 3 + moveCel], py - 16 + plDy[chr], SZ(3, 4), TA(pal, T_DYN)); }
 static void hitPlayer(void) { missT = 40; lockT = 72; inv = 192; }              // 8 images pour se sauver avec une bombe
 static void die(void) {                         // la mort elle-meme, 8 images apres le contact
-    u16 l = power >> 2; overflow = 0; missDrops(); power -= min(l, 16); se(SE_MISS); res.miss++; if (playperf > 38) playperf = 38; perf(-4); flash = 6;
+    u16 l = power >> 2; overflow = 0; missDrops(); power -= min(l, 16); se(SE_MISS); res.miss++; if (playperf > 38) playperf = 38; perf(-4);
 }
 // Jauge de reve pendant la mort et les bombes : elle se vide deux fois plus vite hors du combat contre le boss (regle de TH05)
 #define BOSSFIGHT (BIGBOSS(bo.kind) && bossPhase)
 static void missUpdate(void) {
     if (!missT) return;
     if (--missT == 32) die();
+    if (missT < 4 && lives) setTone(missT & 1 ? 4 : 0);
     if (missT <= 32 && (!BOSSFIGHT || (missT & 1))) dream = dream > 2 ? dream - 2 : 1;
     if (missT) return;
     if (!lives && !over) { over = 1; scrollDelta = 0; nShots = 0; return; }
@@ -2006,18 +2068,21 @@ static void startBomb(void) {
     const Chara* c = &charas[chr]; missT = lockT = 0;
     bombs--; res.bombs++; bombT = c->bombT; inv = c->bombInv; if (pic) picOff(); pic = 0; flash = 0; wipe(100); clearT = c->bombClear; pull = 1; perf(-1); se(SE_BOMB);
 }
+static s16 podX, podY;                          // options : un pas derriere le joueur (sa position moins sa vitesse, meme contre un bord)
 static void player(void) {
+    s16 mx = 0, my = 0;
     bool slow = (joy & BTN_SLOW) != 0; static u16 fr; static const u8 DG[4] = {23, 28, 30, 23};      // en diagonale, chaque axe va moins vite
     u16 q = (joy & (BUTTON_LEFT | BUTTON_RIGHT)) && (joy & (BUTTON_UP | BUTTON_DOWN)) ? DG[chr] : charas[chr].speed; q = (slow ? q >> 1 : q) + fr; s16 v = q >> 4; fr = q & 15;
     moveCel = 0;
-    if (lockT) { lockT--; if (!missT) py = 177 + lockT * 7 / 6; }
+    if (lockT) { lockT--; if (!missT) { my = -py; py = 177 + lockT * 7 / 6; my += py; } }
     else {
-    if (joy & BUTTON_LEFT) { px -= v; moveCel = 1; }
-    if (joy & BUTTON_RIGHT) { px += v; moveCel = 2; }
-    if (joy & BUTTON_UP) py -= v;
-    if (joy & BUTTON_DOWN) py += v;
+    if (joy & BUTTON_LEFT) { px -= v; mx = -v; moveCel = 1; }
+    if (joy & BUTTON_RIGHT) { px += v; mx += v; moveCel = 2; }
+    if (joy & BUTTON_UP) { py -= v; my = -v; }
+    if (joy & BUTTON_DOWN) { py += v; my += v; }
     px = clamp(px, 5, 219); py = clamp(py, 5, 205);
     }
+    podX = px - mx; podY = py - my;
     fireShots();
     if ((joy & ~joyOld & BTN_BOMB) && bombs && !bombT && !over && (!missT || missT > 32)) startBomb();
     missUpdate(); if (over == 1) return;
@@ -2036,7 +2101,9 @@ static u16 curPl;
 #define T_BOSS2 (T_ENEMY + 208)                   // seconde soeur, a la suite des rubans
 static void dynTiles(void) {                    // images chargees a la volee : joueur 12 tuiles, boss 36
     u16 k = chr * 3 + moveCel; if (k != curPl) { curPl = k; DMA_queueDma(DMA_VRAM, (void*)(player_tiles + k * 96), T_DYN * 32, 192, 2); }
-    if (bo.kind >= B_SARA) {
+    if (blast && !(bo.kind == B_DUO && loser)) { if (curSara != 0x100 + blast) { curSara = 0x100 + blast; blastTiles(T_DYN + 12); } }
+    else if (bo.kind == B_MID) { if (bossPhase) { u16 c = ((frame >> 1) & 3) + (bossPhase == 1 ? 4 : 0); if (c != curSara) { curSara = c; DMA_queueDma(DMA_VRAM, (void*)(c > 3 ? ePix + (c - 4) * 200 : rond_tiles + c * 200), (T_DYN + 12) * 32, 400, 2); } } }
+    else if (bo.kind >= B_SARA) {
         u16 c = bo.pat; const u32* src = MIDBIG(bo.kind) ? st0->midSpr : st0->bossSpr;
         if (bo.kind == B_MID2) c += c ? (frame >> 1) & 3 : (frame >> 2) & 3; else if (bo.kind == B_LOUISE) c += (frame >> 2) & 3;
         else if (bo.kind == B_MID3) { if (!c) c = (frame >> 3) & 1; }
@@ -2048,45 +2115,46 @@ static void dynTiles(void) {                    // images chargees a la volee : 
         if (c != curSara) { curSara = c; DMA_queueDma(DMA_VRAM, (void*)(src + c * 288), (T_DYN + 12) * 32, 576, 2); }
     }
     if (bo.kind == B_YUMEKO && !bossPhase && curB2 != Y_SHINKI) { curB2 = Y_SHINKI; DMA_queueDma(DMA_VRAM, (void*)(st0->bossSpr + Y_SHINKI * 288), T_BOSS2 * 32, 576, 2); }
-    if (bo.kind == B_DUO) { u16 c = 16 + b2.pat; if (b2.pat == D_SHOOT) c += (frame >> 1) & 3; if (c != curB2) { curB2 = c; DMA_queueDma(DMA_VRAM, (void*)(st0->bossSpr + c * 288), T_BOSS2 * 32, 576, 2); } }
+    if (bo.kind == B_DUO) { u16 c = 16 + b2.pat; if (b2.pat == D_SHOOT) c += (frame >> 1) & 3; if (blast && loser) { if (curB2 != 0x100 + blast) { curB2 = 0x100 + blast; blastTiles(T_BOSS2); } } else if (c != curB2) { curB2 = c; DMA_queueDma(DMA_VRAM, (void*)(st0->bossSpr + c * 288), T_BOSS2 * 32, 576, 2); } }
 }
 static void drawBoss(const Boss* b, u16 t) {
-    if (b->hurt && (frame & 1)) return;
-    s16 x = PX(b->x), y = PX(b->y) - 4;
+    s16 x = PX(b->x), y = PX(b->y) - 4; t |= SILH(b->hurt);
     spr(x - 24, y - 24, SZ(3, 3), t); spr(x, y - 24, SZ(3, 3), t + 9); spr(x - 24, y, SZ(3, 3), t + 18); spr(x, y, SZ(3, 3), t + 27);
 }
-static void drawBig(void) {                     // boss et mini-boss de 48x48 ; la soeur vaincue clignote puis disparait
-    bool gone = bo.kind == B_DUO && bossPhase == 4 && (bo.f > 40 || (bo.f & 2));
-    if (!(gone && !loser) && !(bo.kind == B_SHINKI && wings && pic != P_SHOW)) drawBoss(&bo, TA(MIDBIG(bo.kind) ? 2 : 3, T_DYN + 12));
-    if (bo.kind == B_YUMEKO && !bossPhase) drawBoss(&b2, TA(3, T_BOSS2));
-    if (bo.kind == B_DUO && !(gone && loser)) drawBoss(&b2, TA(3, T_BOSS2));
+static void drawBig(void) {                     // boss et mini-boss de 48x48
+    if (blast || !(bo.kind == B_SHINKI && wings && pic != P_SHOW)) drawBoss(&bo, TA(2, T_DYN + 12));
+    if (bo.kind == B_DUO || (bo.kind == B_YUMEKO && !bossPhase)) drawBoss(&b2, TA(2, T_BOSS2));
 }
 static __attribute__((noinline)) void drawEnemies(void) {      // a part : dans draw(), GCC ralentissait le reste
     const u16 tE = TA(2, T_ENEMY), tE2 = stageN == EXTRA ? TA(2, T_ENEMY2 - 252) : tE; VDPSprite* o = sp; u16 k = spi;
     for (Enemy *e = en, *const eE = en + enHi; e < eE; e++) if (e->on && e->pat >= 180) {
         if (e->cels > 1 && ++e->celF >= e->cframes) { e->celF = 0; if (++e->cel >= e->cels) e->cel = 0; }
         s16 x = e->mx, y = e->my; if (k >= 80 || (u16)(y + 35) >= 271 || (u16)(x + 19) >= 263) continue;      // memes limites que spr()
-        u16 c = e->pat + e->cel - 180; k++; o->y = y + 116; ((u16*)o)[1] = (SZ(3, 3) << 8) | k; o->attribut = (c >= 28 ? tE2 : tE) + (c << 3) + c; o->x = x + 116; o++;
+        u16 c = e->pat + e->cel - 180; k++; o->y = y + 116; ((u16*)o)[1] = (SZ(3, 3) << 8) | k; o->attribut = ((c >= 28 ? tE2 : tE) + (c << 3) + c) | SILH(e->on & 0x80); e->on = 1; o->x = x + 116; o++;
     }
     sp = o; spi = k;
 }
 static void draw(void) {
     bool dead = missT && missT <= 32;
-    if (dead) for (u16 i = 0; i < 8; i++) { s16 gx, gy; vel(&gx, &gy, (i << 5) + (32 - missT) * 8, (32 - missT) * 4); spr(px + gx - 16, py + gy - 16, SZ(4, 4), TA(1, T_BOOM + 16 + ((missT >> 2) & 1) * 16)); }
-    if (over != 1 && !dead && !(inv & 2)) playerSpr();
-    if (power >= 12 && over != 1 && !dead) { u16 t = TA(1, T_POD); spr(px - 14 - 8, py - 8, SZ(2, 2), t); spr(px + 14 - 8, py - 8, SZ(2, 2), t); }
+    if (dead && missT > 1) for (u16 i = 0, n = 33 - missT, r = n * 49 / 12; i < 8; i++) { s16 gx, gy; u8 a = n * 8 + (i << 6); if (i == 4) r >>= 1; vel(&gx, &gy, i < 4 ? a : (i << 6) - n * 8, r); spr(px + gx - 16, py + gy - 16, SZ(4, 4), TA(1, T_RING)); }      // quatre grands anneaux, quatre autres a mi-rayon en sens inverse
+    if (over != 1 && !dead) playerSpr(inv && !(frame & 3) && over != 3 ? 3 : 1);      // pendant le bonus, la palette 3 porte les couleurs du texte
+    if (power >= 12 && over != 1 && !dead) { u16 t = TA(1, T_POD); spr(podX - 14 - 8, podY - 8, SZ(2, 2), t); spr(podX + 14 - 8, podY - 8, SZ(2, 2), t); }
     while (bmHi && !booms[bmHi - 1].on) bmHi--;
-    for (Boom* b = booms; b < booms + bmHi; b++) if (b->on) { spr(b->x - 16, b->y - 16, SZ(4, 4), TA(1, T_BOOM + (b->t >> 2) * 16)); if (++b->t >= 16) b->on = 0; }
-    if (gatherR) for (u16 i = 0; i < 8; i++) { s16 gx, gy; vel(&gx, &gy, (i << 5) + bo.f * 3, gatherR); spr(PX(bo.x) + gx - 4, PX(bo.y) + gy - 4, SZ(1, 1), TA(2, T_DOT)); }
+    for (Boom* b = booms; b < booms + bmHi; b++) if (b->on) { u16 c = b->t >> 2; if (c < 4 || fxOk) spr(b->x - 12, b->y - 12, SZ(3, 3), TA(2, c < 4 ? T_KILL + c * 9 : T_KILL2 - 36 + c * 9)); if (++b->t >= 32) b->on = 0; }
+    if (bo.kind == B_SARA && bossPhase < 2) saraRings();
     fogDraw(); gatherDraw(); hitsDraw(); lasers(); drawPups(); drawDuo(); drawSwords(); drawAlice();
     if (bo.kind >= B_SARA) drawBig();
-    else if (bo.kind == B_MID && !(bo.hurt && (frame & 1))) spr(PX(bo.x) - 12, PX(bo.y) - 12, SZ(3, 3), TA(2, T_ENEMY + (bo.pat + ((frame >> 3) & 3)) * 9));
+    else if (bo.kind == B_MID) {
+        s16 x = PX(bo.x), y = PX(bo.y); spr(x - 12, y - 12, SZ(3, 3), TA(2, T_ENEMY + (bo.pat + ((frame >> 2) & 3)) * 9));
+        if (bossPhase) { u16 t = TA(2, T_DYN + 12) | SILH(bo.hurt); spr(x - 20, y - 20, SZ(4, 4), t); spr(x + 12, y - 20, SZ(1, 4), t + 16); spr(x - 20, y + 12, SZ(4, 1), t + 20); spr(x + 12, y + 12, SZ(1, 1), t + 24); }      // cercle magique ; lui seul blanchit
+    }
     if (enHi) drawEnemies();
-    if (shotHalf) { u16 h = frame & 1; spi = shots_draw(shots + h, (nShots + 1 - h) >> 1, sp, spi, frame & 4, 40); }
-    else spi = shots_draw(shots, nShots, sp, spi, frame & 4, 20);
+    if (shotHalf) { u16 h = frame & 1; spi = shots_draw(shots + h, (nShots + 1 - h) >> 1, sp, spi, 40); }
+    else spi = shots_draw(shots, nShots, sp, spi, 20);
     sp = spBuf + spi;
     drawDarts();
     for (Item *i = items, *const iE = items + itHi; i < iE; i++) if (i->on) spr(PX(i->x) - 8, PX(i->y) - 8, SZ(2, 2), TA(1, T_ITEM + i->type * 4));
+    splashDraw();
 }
 static bool dotOff;                            // ecran en train de s'eteindre
 static void hitboxSprite(void) {                // point permanent, anneau pulse si une boulette approche
@@ -2129,11 +2197,26 @@ static void icons(u16 k, u16 n, u16 y) {        // cinq symboles au plus, un nom
 }
 static u32 hudOld[16];                          // un compteur n'est redessine que s'il a change
 static bool hudNew(u16 i, u32 v) { if (hudOld[i] == v) return FALSE; hudOld[i] = v; return TRUE; }
+static u32 shS, shB, shOld; static u16 shD;     // score affiche (binaire, puis decimal code), dernier trace ; shD : pas par image
+static u32 toBcd(u32 v) { char s[12]; uintToStr(v, s, 8); u32 b = 0; for (const char* p = s; *p; p++) b = b << 4 | (*p - '0'); return b; }
+static void scoreRoll(void) {                   // TH05 : un trente-deuxieme du reste par image, sans jamais ralentir avant la fin ; 10 au moins, 61110 au plus
+    static u32 step; if (score == shS && shB == shOld && hudOld[0] == 0) return;
+    if (score < shS || hudOld[0]) { shS = score; shB = toBcd(score); shD = 0; }
+    else if (score != shS) {
+        u32 d = score - shS, t = d >> 5; u16 n = t < 10 ? 10 : t > 61110 ? 61110 : divu(t, 10) * 10, o = shD; if (shD > d) shD = d; if (shD < n) shD = n; if (shD > d) shD = d;
+        if (shD != o) { u16 q = divu(shD, 10), a = divu(q, 1000), b, c; q -= mulu(a, 1000); b = divu(q, 100); q -= b * 100; c = divu(q, 10); step = (u32)(a << 12 | b << 8 | c << 4 | (q - c * 10)) << 4; }      // multiple de 10, quatre chiffres
+        shS += shD; u32 *a = &shB + 1, *b = &step + 1; __asm__ volatile("move.w #4,%%ccr\n\tabcd -(%1),-(%0)\n\tabcd -(%1),-(%0)\n\tabcd -(%1),-(%0)\n\tabcd -(%1),-(%0)" : "+a"(a), "+a"(b) : : "cc", "memory");
+    }
+    u32 v = shB, x = hudOld[0] ? 0xFFFFFFFF : v ^ shOld; shOld = v; hudOld[0] = 0;
+    const u16 w = VDP_getWindowAddress(); VDP_setAutoInc(128);       // un chiffre : deux cases l'une sous l'autre
+    for (u16 a = w + ((6 << 6) + 38) * 2; x; a -= 2, x >>= 4, v >>= 4) if (x & 15) { const u16 t = HW(T_DIGIT + (((u16)v & 15) << 1)); *(vu32*)VDP_CTRL_PORT = VDP_WRITE_VRAM_ADDR((u32)a); *(vu16*)VDP_DATA_PORT = t; *(vu16*)VDP_DATA_PORT = t == HW(1) ? t : t + 1; }
+    VDP_setAutoInc(2);
+}
 #include "record.h"
 static void hud(void) {                         // une ligne par image au plus : cout constant
-    u16 v;
+    u16 v; scoreRoll();
     switch (frame & 15) {
-    case 0: case 8: if (hudNew(0, score)) digits(score, 8, 31, 6, TRUE); break; case 12: { u32 t = max(hiTop, score); if (hudNew(8, t)) digits(t, 8, 31, 2, TRUE); break; }
+    case 12: { u32 t = max(hiTop, shS); if (hudNew(8, t)) digits(t, 8, 31, 2, TRUE); break; }
     case 1: { static u16 cur; u16 m = bo.kind && bo.hpMax ? bo.hpMax : 1; v = bo.kind && bo.hp > 0 ? bo.hp : 0; if (bo.kind == B_DUO && b2.hp > 0) v += b2.hp;      // se remplit peu a peu, comme l'original
         v = v >= m ? 80 : v ? divu(mulu(v, 80), m) + 1 : 0; cur = cur + 8 < v ? cur + 8 : v; static const u8 H[5] = {0, 1, 4, 5, 6}; if (hudNew(1, cur)) bar(2, cur, 80, H[cur / 20]);
         if (hudNew(10, cur != 0)) for (u16 i = 0; i < 12; i++) VDP_setTileMapXY(WINDOW, cur ? hud_enemy[i] : HW(1), 32 + i % 6, 8 + i / 6);      // legende et barre seulement face a un boss
@@ -2164,7 +2247,7 @@ static void flush(bool play) {
     DMA_queueDma(DMA_VRAM, spBuf, VDP_SPRITE_TABLE, n * 4, 2);
     DMA_queueDma(DMA_VRAM, MAPROW0 + 32, VR_A, 28 * 32, 2);
     u16 c0 = flash ? 0x0AAA : tone ? palBuf[0] : pal0, c1 = flash > 2 ? 0x0444 : pal1; if (flash) flash--; if (dimmed) { c0 = dim(c0); c1 = 0; }
-    if (play) { pub0 = c0; pub1 = c1; pubS = (pic == P_SHOW ? 0 : -scPix) + (shake ? (shake & 2 ? 2 : -2) : 0); if (shake) { shake--; static u16 hs[2]; hs[0] = hs[1] = !shake ? 0 : shake & 1 ? 2 : -2; DMA_queueDma(DMA_VRAM, hs, 0xC800, 2, 2); } return; }
+    if (play) { pub0 = c0; pub1 = c1; pubS = (pic == P_SHOW ? 0 : -scPix) + (shake ? (shake & 2 ? shakeA : -shakeA) : 0); if (shake) { shake--; static u16 hs[2]; hs[0] = hs[1] = !shake ? 0 : shake & 1 ? shakeA : -shakeA; DMA_queueDma(DMA_VRAM, hs, 0xC800, 2, 2); } return; }
     VDP_setVerticalScrollVSync(BG_B, -scPix); PAL_setColor(0, c0); PAL_setColor(1, c1);
 }
 // Transferts sans figer le Z80 : SGDK l'arrete pendant toute la file DMA, ce qui coupait les echantillons ~1,4 ms par image.
@@ -2243,36 +2326,9 @@ static void screenInit(void) {                  // ecran de jeu ; rappele apres 
 static void faceTiles(u16 slot, u16 k) {        // portraits 64x64, a la place des ennemis (absents pendant le dialogue)
     DMA_queueDma(DMA_VRAM, (void*)((slot ? st0->bossFace : face_tiles) + k * 512), (T_ENEMY + slot * 64) * 32, 1024, 2);
 }
-static void drawFace(u16 slot, s16 x, s16 y) { u16 t = TA(slot ? 3 : 1, T_ENEMY + slot * 64); for (u16 i = 0; i < 4; i++) spr(x + (i & 1) * 32, y + (i >> 1) * 32, SZ(4, 4), t + i * 16); }
-#define SLOT_T(s) (T_DYN + 48 + (stageN == EXTRA ? 108 : 0) + (s) * 75)
-#define JD_W 25                                 // japonais : 25 signes par ligne
+static void drawFace(u16 slot, s16 x, s16 y) { u16 t = TA(slot ? 2 : 1, T_ENEMY + slot * 64); for (u16 i = 0; i < 4; i++) spr(x + (i & 1) * 32, y + (i >> 1) * 32, SZ(4, 4), t + i * 16); }
 static void slotReset(void);
-static bool dialog(const Page* p, const u8* mus) {     // vrai si la musique du boss a demarre pendant le dialogue ; une page par appui (A/Start) ; B maintenu = defilement rapide
-    picOff(); u16 cur0 = 0xFF, cur1 = 0xFF; joyOld = joy; bool boss = FALSE, music = FALSE;
-    memset(en, 0, sizeof en); memset(shots, 0, sizeof shots); nShots = 0;
-    wipe(0); hard(); memset(tr, 0, sizeof tr); if (lang != JP) ovPlain(TRUE);
-    for (; p->side != 0xFF; p++) {
-        u8 side = p->side & 1; if ((p->side & 0x40) && mus) { mPlay(mus); music = TRUE; }
-        if (side) { boss = TRUE; if (cur1 != p->face) { cur1 = p->face; faceTiles(1, p->face); } } else if (cur0 != p->face) { cur0 = p->face; faceTiles(0, chr * 5 + p->face); }
-        u16 t = 0; if (lang == JP) { memset(jc, 0, sizeof jc); for (u16 i = 0; i < 4; i++) { jSet(p->l[i], i, 0); jCol[i] = 15; } }
-        while (TRUE) {
-            map_clear(MAPROW0); for (u16 y = 21; y < 27; y++) { u16* m = MAPROW0 + (y + 1) * 32; for (u16 x = 0; x < 28; x++) *m++ = 0x8000 | 1; }      // cadre noir : seulement dans les dialogues
-            if (lang != JP) for (u16 i = 0; i < 4; i++) { u16* m = MAPROW0 + (23 + i) * 32 + 1; for (const char* s = p->l[i]; s && *s; s++, m++) { u16 g = fontT[*s - 32]; if (g) *m = g; } }
-            else for (u16 k = 0; k < 2 && k <= t; k++) {      // les 150 tuiles viennent des places des boulettes orientees, vides pendant un dialogue ; une moitie par image
-                u16 tl = SLOT_T(0) + k * JD_W * 3; if (t == k) { u32* d = ePix + k * JD_W * 24; jDraw(d, k, 0, JD_W, 0x11111111); DMA_queueDma(DMA_VRAM, d, tl * 32, JD_W * 48, 2); }
-                u16* m = MAPROW0 + (22 + k * 3) * 32 + 1; for (u16 x = 0; x < JD_W; x++, m++) for (u16 y = 0; y < 3; y++) m[y * 32] = 0x8000 | tl++;
-            }
-            sp = spBuf; spi = 0;
-            if (cur0 != 0xFF && (!side || !(t < 4))) drawFace(0, 4, side ? 108 : 104);
-            if (boss) drawFace(1, 156, side ? 104 : 108);
-            dynTiles(); playerSpr(); if (boss && bo.kind >= B_SARA) drawBig();
-            hud(); flush(FALSE); endFrame(); t++;
-            if (t > 8 && ((joy & ~joyOld & (BTN_SHOT | BUTTON_START | BTN_BOMB)) || ((joy & BTN_SLOW) && t > 10))) break;
-        }
-    }
-    if (lang == JP) slotReset(); else { map_clear(MAPROW0); flush(FALSE); endFrame(); ovPlain(FALSE); }
-    enemyTiles(); joyOld = joy; return music;
-}
+#include "dialogue.h"
 // Tuiles des boulettes orientees dans le plan A : les familles demandees prennent une des places de 75 tuiles, la plus anciennement utilisee
 static u16 slotMap[3][512]; static u8 slotK[3];
 u32 ktab[(STAR5 << 5) + 1];                     // cases du plan A par type de boulette (famille, direction) : voir bullets.s
@@ -2295,6 +2351,10 @@ static void slotUpdate(void) {                  // une famille chargee par image
 }
 #include "bomb_data.h"
 #include "bomb.h"
+static void mirrorDraw(void) {                  // le fil du bouclier d'Alice, pendant que les disques se ferment
+    if (bo.kind != B_ALICE || shield != 2 || !fxOk || (pic && pic != P_DONE)) return;
+    u16* m = MAPROW0 + 32 + ((PX(pup[0].y) >> 3) << 5); for (u16 c = PX(pup[0].x) >> 3, e = PX(pup[1].x) >> 3; c <= e; c++) m[c] = 0x8000 | TA(2, T_MIR + 25);
+}
 static void runBullets(void) {
     slotUpdate(); ctx.resDir = min(ctx.lasN, 32); ctx.lasN = 0;
     youngUpdate(); ctx.px = FX(px + 4 - 20); ctx.py = FX(py + 4 - 20); ctx.near = ctx.hit = ctx.graze = 0;
@@ -2317,22 +2377,62 @@ static const StageRun runs[N_STAGES] = {
 static void blackOut(void) {                    // fin du dernier niveau : l'ecran entier s'eteint
     hard(); static u16 c[64]; PAL_getColors(0, c, 64); for (u16 k = 0; k < 8; k++) { for (u16 i = 0; i < 64; i++) { u16 o = 0; for (u16 h = 1; h <= 9; h += 4) { u16 v = (c[i] >> h) & 7; if (v) o |= (v - 1) << h; } c[i] = o; } DMA_queueDma(DMA_CRAM, c, 0, 64, 2); for (u16 w = 0; w < 8; w++) endFrame(); }
 }
-static bool gameOver(void) {
-    picOff(); hard(); u16 old[64], dim[64], left = stageN == EXTRA ? 0 : CONTINUES - contN, cur = 0, t = 0;
-    PAL_getColors(0, old, 64); for (u16 i = 0; i < 64; i++) dim[i] = i == 1 || i == 15 ? old[i] : (old[i] >> 1) & 0x0666;
-    if (lang == JP) { slotReset(); jReset(SLOT_T(0), 0); } ovMode = OV_NONE; DMA_queueDma(DMA_CRAM, dim, 0, 64, 2); joyOld = joy;
-    while (TRUE) {
-        u16 pr = joy & ~joyOld; map_clear(MAPROW0);
-        if (left) {
-            textC(tx(K_CONT), 10); text(cur ? "   " : " > ", 10, 13); text(tx(K_YES), 13, 13); text(cur ? " > " : "   ", 10, 15); text(tx(K_NO), 13, 15); textN(tx(K_CRED), left - 1, " ", 8, 18);
-            if (pr & (BUTTON_UP | BUTTON_DOWN)) { cur ^= 1; seForce(SE_SHOT); }
-        } else { textC(tx(K_OVER), 12); if (t > 40) text(" START ", 10, 15); cur = 1; }
-        if (++t > 40 && (pr & BTN_OK)) break;
-        seUpdate(); dbg[7] = 0xC000 | left; DMA_queueDma(DMA_VRAM, MAPROW0 + 32, VR_A, 28 * 32, 2); endFrame();
+static void goShow(void) { seUpdate(); DMA_queueDma(DMA_VRAM, MAPROW0 + 32, VR_A, 28 * 32, 2); endFrame(); }
+static void goBase(void) { u16* c = mapP; memcpy(c, c == mapbuf[0] ? mapbuf[1] : mapbuf[0], sizeof mapbuf[0]); }      // l'image figee, boulettes comprises
+static void goWipe(bool open) {                 // sub_F906 et sub_F896 : des carres se ferment en 32 images, se rouvrent en 36 ; les boulettes, dans le meme plan, sont couvertes a mi-parcours
+    for (u16 f = 0; f < (open ? 36 : 33); f++) {
+        s16 k = open ? 8 - (f >> 2) : f >> 2; if (k > 7) k = 9; if (!(f & 3) && k && k < 8) ovPut(ov_fade[k], ovFade, 1);
+        goBase(); u16 v = k >= 8 ? 0x8001 : ovFade; if (k >= 8 || k) { u16* m = MAPROW0 + 32; for (u16 y = 0; y < 28; y++, m += 4) for (u16 x = 0; x < 28; x++, m++) if (k > 3 || !*m) *m = v; }
+        goShow();
     }
-    if (cur) { XGM2_stop(); return FALSE; }
-    seForce(SE_ITEM); if (!slowOn && hiInsert("CONTINUE", stageN + 1) < PLACES) { hiSave(); lastV = vtimer; } contN++; res.best = max(res.best, score); score = contN; lives = LIVES0; bombs = BOMBS0; power = 1; dream = 1; over = 0; respawn(); clearT = 0; inv = 152; slotReset();
+}
+static u16 goT(u16 i) { return 0x2000 | (i < 6 ? ovSpark[i] : 0x8000 | ovTile(ovN + i - 6)); }      // places libres : etincelles des titres, puis la fin des trous
+static u16 goText(u16 k, const char* s, u16 x, u16 y, bool on) {      // en vert (k : premiere tuile) ; on : en negatif sur fond vert, comme TX_REVERSE ; les cinq langues : lettres de fontT
+    u16* m = MAPROW0 + (y + 1) * 32 + x; for (; *s; s++, m++) if (*s != ' ') *m = on ? goT(k++) : fontT[*s - 32]; return k;
+}
+static u16 goTiles(u16 k, const char* s, bool neg) {
+    TileSet* ts = fontGet(); const u32* p = (const u32*)ts->tiles; const Accent* a = lang_acc[lang]; static u32 t[24][8];
+    for (; *s; s++) if (*s != ' ') {
+        const u32* g = p + (*s - 32) * 8; for (const Accent* q = a; q && q->c; q++) if (q->c == *s - 32) g = q->t;
+        u32* d = t[k]; if (neg) for (u16 y = 0; y < 8; y++) { u32 m = g[y]; m |= m >> 1; m |= m >> 2; m &= 0x11111111; d[y] = 0x44444444 ^ (m * 5); } else glyphShade(g, d, 4);
+        ovPut(d, goT(k++), 1);
+    }
+    MEM_free(ts); return k;
+}
+static bool gameOver(void) {                    // sub_F976 : fermeture, ecran assombri de moitie, le G traverse l'ecran et revient, puis le menu de continue
+    picOff(); hard(); u16 old[64], dim[64], left = stageN == EXTRA ? 0 : CONTINUES - contN, cur = left ? 0 : 1; const char* s = tx(K_OVER); char g[2] = {*s, 0};
+    PAL_getColors(0, old, 64); for (u16 i = 0; i < 64; i++) dim[i] = i == 1 || i == 15 ? old[i] : (old[i] >> 1) & 0x0666;
+    dim[16 + 4] = 0x00E0; ovMode = OV_NONE; dbg[7] = 0xBE00;
+    goWipe(FALSE); DMA_queueDma(DMA_CRAM, dim, 0, 64, 2); goWipe(TRUE);
+    s16 e = (28 - (s16)strlen(s)) >> 1; for (s16 x = 27; x > 2; x--) { goBase(); text(g, x, 12); goShow(); } for (s16 x = 2; x < e; x++) { goBase(); text(g, x, 12); goShow(); }
+    goBase(); textC(s, 12); dbg[7] = left ? 0xBE01 : 0xC000; do goShow(); while (joy & (BTN_OK | BTN_BOMB)); do goShow(); while (!(joy & ~joyOld & (BTN_OK | BTN_BOMB)));
+    if (left) {
+        dbg[7] = 0xBE02; const char *y = tx(K_YES), *n = tx(K_NO); char c[20]; strcpy(c, tx(K_CRED)); u16 l = strlen(c); c[l] = ' '; c[l + 1] = '0' + left; c[l + 2] = 0; u16 kn = goTiles(0, y, TRUE), kc = goTiles(kn, n, TRUE), kz = goTiles(kc, c, FALSE); (void)kz;
+        for (u16 pr = 0; !(pr & BTN_OK);) {
+            goBase(); textC(tx(K_CONT), 10); goText(0, y, (28 - strlen(y)) >> 1, 13, !cur); goText(kn, n, (28 - strlen(n)) >> 1, 15, cur); goText(kc, c, (28 - strlen(c)) >> 1, 22, TRUE);
+            dbg[7] = 0xC000 | left; goShow(); pr = joy & ~joyOld; if (pr & (BUTTON_UP | BUTTON_DOWN)) cur ^= 1; if (pr & BTN_SLOW) { cur = 1; break; }
+        }
+    }
+    dbg[7] = 0xBE02; goWipe(FALSE);
+    if (cur) { XGM2_fadeOutAndStop(68); blackOut(); return FALSE; }
+    DMA_queueDma(DMA_CRAM, old, 0, 64, 2); goWipe(TRUE); goBase(); hard(); if (lang == JP) { jReset(ovN, 2); for (u16 i = 0; i < 3; i++) jLoad(stage_titles[lang][stageN][i]); }      /* les lettres vertes ont pris la place des signes des titres */ if (!slowOn && hiInsert("CONTINUE", stageN + 1) < PLACES) { hiSave(); lastV = vtimer; } contN++; res.best = max(res.best, score); score = contN; lives = LIVES0; bombs = BOMBS0; power = 1; dream = 1; over = 0; respawn(); clearT = 0; inv = 152; slotReset();
     DMA_queueDma(DMA_CRAM, old, 0, 64, 2); endFrame(); joyOld = joy; lastV = vtimer; return TRUE;
+}
+// Pause : l'image reste en place sous le menu. Haut ou bas change de choix, le tir valide, Start reprend toujours. Vrai = retour a l'ecran titre, sans enregistrer le score.
+static void pzText(u16 k, u16 y, bool on) {
+    const char* s = tx(P_PAUSE + k); u16 n = tlen(s), *m = MAPROW0 + (y + 1) * 32 + ((28 - n) >> 1);
+    for (u16 i = 0; i < n; i++, m++) { *m = lang == JP ? 0x8000 | ovTile(ovJ + k * 2 + i + (on ? 6 : 0)) : on ? fontT[s[i] - 32] : ovY[s[i] - 32]; if (on) m[32] = ovLine; }
+}
+static bool pauseMenu(void) {
+    hard();                                     // la musique et les bruitages en cours continuent, comme dans l'original
+    u16 *cur = MAPROW0, *old = cur - mapP + (mapP == mapbuf[0] ? mapbuf[1] : mapbuf[0]), k = 0, pr; joyOld = joy;
+    do {
+        memcpy(cur + 32, old + 32, 28 * 64); pzText(0, 11, FALSE); pzText(1, 13, !k); pzText(2, 15, k);
+        dbg[7] = 0xB000 | k; DMA_queueDma(DMA_VRAM, cur + 32, VR_A, 28 * 32, 2); endFrame();
+        pr = joy & ~joyOld; if (pr & (BUTTON_UP | BUTTON_DOWN)) k ^= 1; if (pr & BUTTON_START) k = 0;
+    } while (!(pr & (BUTTON_START | BTN_SHOT)));
+    joyOld = joy; if (!k) return FALSE;
+    XGM2_stop(); blackOut(); quitG = 1; return TRUE;
 }
 // Demos de TH05 : les touches enregistrees par ZUN sont rejouees (gen/demos.py). Un bouton rend la main ; la croix ne fait rien, comme dans l'original.
 #include "demo_data.h"
@@ -2342,29 +2442,29 @@ static bool demoStep(void) {                    // vrai si la demo s'arrete ; si
     if (!demoC) { if (!*demoP) return TRUE; demoC = *demoP; demoP += 2; } demoC--; u8 k = demoP[-1];
     joy = (k & 1 ? BUTTON_UP : 0) | (k & 2 ? BUTTON_DOWN : 0) | (k & 4 ? BUTTON_LEFT : 0) | (k & 8 ? BUTTON_RIGHT : 0) | (k & 16 ? BTN_BOMB : 0) | (k & 32 ? BTN_SHOT : 0) | (k & 64 ? BTN_SLOW : 0); return FALSE;
 }
+#include "oeil.h"
 static bool playStage(u16 n) {                  // vrai si le niveau est termine
     const StageRun* R = &runs[n]; points0 = points; graze0 = graze;
     memset(en, 0, sizeof en); memset(items, 0, sizeof items); memset(booms, 0, sizeof booms); memset(gath, 0, sizeof gath); fogClear(); decN = 0; memset(circ, 0, sizeof circ); memset(hits, 0, sizeof hits); memset(spk, 0, sizeof spk); gatherInit(); nShots = 0;
-    stageT = 0; bombT = 0; others = 20; bossPhase = 0; paused = 0; over = 0; u16 endT = 0, state = 0, deadT = 0; gatherR = 0;
+    stageT = 0; bombT = 0; others = 20; bossPhase = 0; over = quitG = 0; u16 endT = 0, state = 0, deadT = 0; gatherR = 0;
     missT = lockT = 0; clearT = pull = 0; dropN = random() & 15; popF = 0; memset(pn, 0, sizeof pn); pnK = 0; kills = 0; flash = 0; las.on = lasFz = 0; bo.kind = B_NONE; bo.dying = 0; testJump = 0; seCur = seF = 0; memset(tr, 0, sizeof tr); shield = 0; memset(pup, 0, sizeof pup); pellet = KIND(SMALL, PALE); dlgBase = 0; memset(rib, 0, sizeof rib); memset(ball, 0, sizeof ball); memset(sw, 0, sizeof sw);
-    ctx.count = ny = 0; ctx.overwritten = 0; dbg[5] = 0; resetPlayer(); hard(); ovBlack(); loadStage(n); ovLoad(); if (!demoN) for (u16 i = 0; i < 3; i++) jLoad(stage_titles[lang][n][i]); ovMode = OV_IN; ovF = 0; dimmed = FALSE; slowMo = shake = 0; VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); shotPhase = 0; slotReset(); VDP_loadTileData(fix_tiles, 1998, sizeof fix_tiles / 32, DMA);
+    ctx.count = ny = 0; ctx.overwritten = 0; dbg[5] = 0; resetPlayer(); hard(); ovBlack(); oeil(); ovBlack(); loadStage(n); ovLoad(); if (!demoN) for (u16 i = 0; i < 3; i++) jLoad(stage_titles[lang][n][i]); ovMode = OV_IN; ovF = 0; dimmed = FALSE; slowMo = shake = blast = bigF = big.t = md.t = ex[0].t = ex[1].t = gatherQ = 0; VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); shotPhase = 0; slotReset(); VDP_loadTileData(fix_tiles, 1998, sizeof fix_tiles / 32, DMA);
     VDP_loadTileData(chr_tiles + chr * 160, T_SHOT, 20, DMA); VDP_loadTileData(hit_tiles + chr * 64, T_HIT, 8, DMA); VDP_loadTileData(dir_tiles, T_DIR, 36, DMA); exSet = FALSE;
     wave = st0->waves; if (!demoN) mPlay(R->mus); endFrame(); joyOld = joy; lastV = vtimer;      // endFrame : applique les defilements laisses par les menus
     while (TRUE) {
         if (demoN && demoStep()) return FALSE;
         u16 pr = joy & ~joyOld;
-        if ((pr & BUTTON_START) && over != 1) { hard(); paused ^= 1; if (paused) { XGM2_pause(); for (u16 c = SOUND_PCM_CH1; c <= SOUND_PCM_CH3; c++) XGM2_stopPCM(c); } else XGM2_resume(); }
-        if (paused) { endFrame(); continue; }
+        if ((pr & BUTTON_START) && over != 1 && pauseMenu()) return FALSE;
         touch = FALSE;
         if (!over) {
-            stageT++; if (!state) res.std++; if (!(stageT & 4095)) perf(1); if (state == 0) { if (n == 1) sky(); if (n != 1 || openT) bgScroll(); else scrollDelta = 0; }
+            stageT++; if (!state) res.std++; if (!(stageT & 4095)) perf(1); if (state == 0) { if (n == 1) sky(); if (n != 1 || openT) bgScroll(); else scrollDelta = 0; } else if (n == 1 && openT && (bbOn ? !bossPhase || (bossPhase == 1 && bo.f < 32) : bo.dying && bo.f > 32)) sky();
             if (testJump == 1 && R->midStart) { testJump = 0; stageT = R->midT; while (wave->frame < R->midT) wave++; }
             if (testJump == 2) { testJump = 0; scEnd = 1; wave = st0->waves; while (wave->frame != 0xFFFF) wave++; bo.kind = B_NONE; }
             if (stageT == R->midT && state == 0) { R->midStart(); curSara = 0xFFFF; }
             while (wave->frame <= stageT && wave->frame != 0xFFFF) { if (!bo.kind && wave->frame == stageT) spawnEnemy(wave); wave++; }
             if (state == 0 && scEnd && !bo.kind) {  // fin du defilement : boss
-                state = 1; if (n == 1) { setTone(0); pal0 = 0; memset(star, 0, sizeof star); } if (n != EXTRA) bgBoss(); R->bossStart(); curSara = 0xFFFF; others = 20;
-                if (!dialog(dlgPage(chr * 2), R->musBoss)) mPlay(R->musBoss); lastV = vtimer; dbg[5] = 0; ovMode = OV_BOSS; ovF = 0;
+                state = 1; if (n == 1 && !openT) { setTone(0); pal0 = 0; } bossTiles(); R->bossStart(); curSara = 0xFFFF; others = 20;
+                if (!dialog(dlgPage(chr * 2), R->musBoss)) mPlay(R->musBoss); if (n == 5) bossMapNow(); lastV = vtimer; dbg[5] = 0; ovMode = OV_BOSS; ovF = 0;
             }
         }
         if (over != 1) player();
@@ -2377,19 +2477,19 @@ static bool playStage(u16 n) {                  // vrai si le niveau est termine
         case B_MID6: mid6Update(); break; case B_EXALICE: exaliceUpdate(); break;
         case B_MID4: mid4Update(); break; case B_DUO: duoUpdate(); break; case B_YUKI: case B_MAI: soloUpdate(); break;
         }
-        darts(); gatherUpdate(); fogUpdate();
+        entrance(); darts(); gatherUpdate(); fogUpdate();
         if (over == 2) {                        // dialogue de fin, puis bonus : la partie continue, assombrie ; 416 images plus tard, fondu vers le niveau suivant
             hard(); if (n != 5) dialog(dlgPage(dlgBase + chr * 2 + 1), NULL); over = 3; endT = 0; lastV = vtimer; stageBonus(n, min(points - points0, 999), graze - graze0, beaten); dimAll(); ovMode = OV_NONE;
-            if (lang == JP) { slotReset(); jReset(SLOT_T(0), 0); for (u16 i = 0; i < blN; i++) jLoad(bl[i]); }
+            slotReset(); if (lang == JP) { jReset(SLOT_T(0), 0); for (u16 i = 0; i < blN; i++) jLoad(bl[i]); } bonusInk();
         }
         if (!over && zako) { u8 n = (zako >= 8 ? 80 : 144 - zako * 8) - stageN * 16; if (n > 144 || n < 4) n = 4; if (modu(stageT, n) == 0) addDream(1); }   // regle de TH05 : de plus en plus vite d'un niveau a l'autre
-        dotOff = ovMode >= OV_OUT; map_clear(MAPROW0); bombPic();
+        dotOff = ovMode == OV_OUT || ovMode == OV_BLACK; map_clear(MAPROW0); bombPic(); mirrorDraw();
         runBullets(); pnDraw(); popDraw(); decDraw(); circDraw(); hitboxSprite();
         if (ctx.graze && !over && !inv && graze - graze0 < 999) { ctx.graze = min(ctx.graze, 999 - (graze - graze0)); graze += ctx.graze; for (u16 i = min(ctx.graze, 2) * 2; i--;) spark(FX(px), FX(py), rnd(), 0); PTS(mulu(ctx.graze, stageN == EXTRA ? 500 : RK(25, 50, 100, 200))); }
-        sp = ctx.sat; spi = ctx.satIndex; dynTiles(); draw(); others = spi - ctx.satIndex; if (pic == P_SHOW) bombSprites(); else { drawStars(); drawLines(); } fxDraw();
+        sp = ctx.sat; spi = ctx.satIndex; dynTiles(); draw(); others = spi - ctx.satIndex; if (pic == P_SHOW) bombSprites(); else { drawStars(); drawLines(); } explDraw(); fxDraw();
         if ((ctx.hit || touch) && !inv && !triche && !over && !missT) hitPlayer();
         if (over == 3) {
-            for (u16 i = 0; i < blN; i++) text(bl[i], 0, blY[i]);
+            bonusText();
             endT++; if (endT > 90 && endT < 416 && (pr & BTN_SHOT)) endT = 416;      // le tir abrege l'affichage du bonus
             if (endT == 416) { XGM2_fadeOutAndStop(n + 1 >= EXTRA ? 60 : 72); if (n + 1 >= EXTRA) { blackOut(); return TRUE; } ovMode = OV_OUT; ovF = 0; }
             if (XGM2_isProcessingFade() && !XGM2_doVBlankFadeProcess()) VBlankProcess &= ~PROCESS_XGM2_FADE_TASK;      // le fondu de la musique avance avec celui de l'ecran
@@ -2419,6 +2519,9 @@ static void playDemo(void) {                    // regles de TH05 : Lunatic, ran
     playStage(startStage); blackOut(); demoN = 0; over = 0; optRank = r0; startStage = 0; joyOld = joy = 0xFFFF;
 }
 #include "title.h"
+#include "salle.h"
+#include "bilan.h"
+#include "generique.h"
 #pragma GCC pop_options
 static void game(void) {
     memset(&res, 0, sizeof res); contN = 0; miss0 = bombs0 = 0; hiTop = hi[recRank()][chr][0].score; rank = startStage == EXTRA ? R_NORMAL : optRank; maxB = rank >= R_HARD ? 240 : MAX_BULLETS; recNew = 0;
@@ -2426,8 +2529,8 @@ static void game(void) {
     hudRank();
     bool ex = startStage == EXTRA; if (ex) power = 1;                                                 // regles de TH05 : puissance au minimum
     if (testJump == 4) contN = 1;
-    if (testJump < 3) for (u16 n = startStage; n < (ex ? N_STAGES : EXTRA); n++) if (!playStage(n)) { slowF = res.slow; regist(TRUE, FALSE); lost = 1; staffroll(TRUE); lost = 0; screenInit(); return; }       // testJump 3, 4 : test de la bonne fin, de la mauvaise
-    testJump = 0; slowF = res.slow; ending(); if (ex) allcast(); staffroll(ex); regist(TRUE, TRUE);
+    if (testJump < 3) for (u16 n = startStage; n < (ex ? N_STAGES : EXTRA); n++) if (!playStage(n)) { if (quitG) return; slowF = res.slow; regist(TRUE, FALSE); lost = 1; biScreen(); lost = 0; screenInit(); return; }       // testJump 3, 4 : test de la bonne fin, de la mauvaise
+    testJump = 0; slowF = res.slow; ending(); if (ex) { allcast(); biScreen(); } else staffroll(); regist(TRUE, TRUE);
 }
 int main(bool hard) { VDP_setEnable(FALSE); screenInit(); PAL_setColor(0, 0); XGM2_loadDriver(TRUE); SYS_setVIntCallback(vint); for (u16 a = 0; a < 256; a++) { v72[a].x = (mul16(sin_tab[a + 64], 167) >> 8) & ~1; v72[a].y = mul16(sin_tab[a], 167) >> 8; } hiLoad(); langLoad(); lastV = vtimer; zunSoft(); tStart(TRUE);
     while (TRUE) {

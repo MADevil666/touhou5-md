@@ -3,7 +3,7 @@ Voies : FM1-FM5 = parties FM, timbres et volumes d'origine ; echantillons 1 = gr
 PSG 1-3 = parties SSG. Pas de bruit PSG. Sixieme partie FM (titre, fins...) : notes calculees d'avance par l'emulateur Nuked OPN2 (gen/rendu/vgm.exe) et jouees en echantillons."""
 import sys; sys.dont_write_bytecode=True
 from concurrent.futures import ProcessPoolExecutor
-import numpy as np,struct,wave,os,json,subprocess,hashlib,collections
+import numpy as np,struct,wave,os,json,subprocess,hashlib,collections,math
 from scipy.signal import butter,sosfiltfilt,resample_poly
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,ROOT+'/gen'); D=ROOT+'/../extraction/data/'
 import xgm2
@@ -136,7 +136,7 @@ def convert(nom,B,maxi=1.1,seuil=-20,pcm=None):
             for v,n in r.values(): v=adoucie(v); u[v]=max(u.get(v,0),min(n,maxi)+.1)
             return sum(u.values())*(1+mod/20.)+(1e6 if not u else 0)
         pc=pcm if pcm is not None else min(fm,key=cout); fm.remove(pc)
-    CH=dict(zip(fm,(0,1,4,5) if duo else (0,1,2,4,5))); F=[]; P=[]; c0=np.concatenate([[0],np.cumsum(du)])
+    CH=dict(zip(fm,(0,1,4,5) if duo else (0,1,2,4,5))); B.voies=[CH[p] if p in CH else 8+duo.index(p) if p in duo else 7 if p==pc and pc is not None else 15 for p in range(5)]; B.haut={}; F=[]; P=[]; c0=np.concatenate([[0],np.cumsum(du)])
     tb=[]; err=0.; cor=0                             # le timer B ne sait faire que des pas de 0,3 ms : l'ecart cumule est rattrape par petites series, jamais plus de 6 ms
     for t in range(T):
         x=du[t]*FSMD*144/2304; n=int(round(x)); assert 1<=n<=256
@@ -148,7 +148,7 @@ def convert(nom,B,maxi=1.1,seuil=-20,pcm=None):
         r,_=notesde(ev,du,pc,T); un={}
         for t,(v,n) in r.items(): v=adoucie(v); N[t]=v; un[v]=max(un.get(v,0),min(maxi,n+(.12 if n<.6 else .05)))
         l=list(un); S=rendu([(v[0],baisse(v[0],v[1]),v[2],un[v]) for v in l]); av=len(B.l)
-        for v,x in zip(l,S): y,b=ech(x,seuil); idx[v]=(B.add(('note',b,v,un[v],FMDB),lambda:octets(y)),b)
+        for v,x in zip(l,S): y,b=ech(x,seuil); idx[v]=(B.add(('note',b,v,un[v],FMDB),lambda:octets(y)),b); B.haut[idx[v][0]]=v[2]
         fins={int(np.searchsorted(c0,c0[t]+n-1e-6)) for t,(v,n) in r.items() if un[adoucie(v)]>n+.2}; info='| partie %d en echantillons : %d notes, %.0f Ko'%(pc,len(un),sum(map(len,B.l[av:]))/1024)
     if duo: st2=dict(on=[False,False],e=[None,None],tl=[(127,127)]*2,f=[None,None],inst=None,o=None)
     def deux(o,k,j,v):                              # evenement de la partie j (0 ou 1) de FM3
@@ -238,7 +238,7 @@ def convert(nom,B,maxi=1.1,seuil=-20,pcm=None):
 def seul(f):
     import io,contextlib; s=io.StringIO(); B=Banque()
     with contextlib.redirect_stdout(s): F,G,deb=convert(f,B)
-    return s.getvalue().strip(),F,G,deb,[(next(k for k,i in B.i.items() if i==n+1)[0],x) for n,x in enumerate(B.l)]
+    return s.getvalue().strip(),F,G,deb,[(next(k for k,i in B.i.items() if i==n+1)[0],x) for n,x in enumerate(B.l)],(B.voies,B.haut)
 if __name__=='__main__':
     JEU=[(n,f) for n,f in zip('stage sara stage2 louise stage3 alice stage4 duo yuki mai stage5 yumeko stage6 shinki stage7 exalice'.split(),'ST00 ST00B ST01 ST01B ST02 ST02B ST03 ST03B ST03C ST03D ST04 ST04B ST05 ST05B ST06 ST06B'.split())]
     MENU=[('logo','LOGO'),('title','OP'),('cast','EXED'),('ed00','ED00'),('ed01','ED01'),('ed02','ED02'),('staff','STAFF'),('name','NAME')]
@@ -246,18 +246,20 @@ if __name__=='__main__':
     P=[('jeu',JEU),('menu',MENU)]+[('th%d'%(g+1),v) for g,v in enumerate(VIEUX)]; noms=[(n,k,i) for k,(_,L) in enumerate(P) for i,(n,f) in enumerate(L)]
     with ProcessPoolExecutor(8) as e: R=list(e.map(seul,[f for _,L in P for n,f in L],chunksize=2))
     # numeros provisoires -> definitifs : la batterie est commune a tous les paquets, les notes sont propres au leur
-    com=[]; ci={}; Q=[]; it=iter(R)
+    com=[]; ci={}; Q=[]; it=iter(R); voies=[]; haut=[]
+    def note(f):                                    # demi-ton depuis le do le plus bas du clavier de la salle de musique
+        return max(0,min(83,int(round(69+12*math.log2((f&2047)*FSMD/2**20*2.**((f>>11)-1)/440)))-24))
     for _,L in P:
-        M=[]; E=[]; ei={}
+        M=[]; E=[]; ei={}; haut.append({})
         for _ in L:
-            txt,F,G,deb,ech_=next(it); print(txt); no={}
+            txt,F,G,deb,ech_,(vo,ha)=next(it); voies.append(vo); print(txt); no={}
             for i,(k,x) in enumerate(ech_,1):
                 if k=='bat':
                     if x not in ci: com.append(x); ci[x]=len(com)
                     no[i]=('c',ci[x])
                 else:
                     if x not in ei: E.append(x); ei[x]=len(E)
-                    no[i]=('p',ei[x])
+                    no[i]=('p',ei[x]); haut[-1][ei[x]]=note(ha[i])
             M.append((F,G,deb,no))
         Q.append((M,E))
     N=len(com); S=[]
@@ -268,5 +270,5 @@ if __name__=='__main__':
     b,deb,t=xgm2.paquets(S,com); open(ROOT+'/res/musiques.bin','wb').write(b)
     print(len(b)//1024,'Ko dont batterie commune',N,sum(map(len,com))//1024,'Ko, notes',[sum(map(len,E))//1024 for M,E in S],'; partitions',[sum(x)//1024 for x in t])
     base=[sum(len(v) for _,v in P[:2+g]) for g in range(4)]
-    open(ROOT+'/src/music.h','w').write('// GENERE par gen/music.py : un "pointeur" de musique designe une case de musTab (paquet, piste)\n#pragma once\n#include "sound.h"\nstatic const u8 musTab[%d][2] = {%s};\nstatic const u32 musPack[] = {%s};      // debut de chaque paquet dans "musiques"\nstatic const u8 musOld[4] = {%s};      // premiere case des jeux 1 a 4\n'%(len(noms),','.join('{%d,%d}'%(k,i) for n,k,i in noms),','.join(map(str,deb)),','.join(map(str,base)))+''.join('#define mus_%s musTab[%d]\n'%(n,j) for j,(n,k,i) in enumerate(noms) if n))
+    open(ROOT+'/src/music.h','w').write('// GENERE par gen/music.py : un "pointeur" de musique designe une case de musTab (paquet, piste)\n#pragma once\n#include "sound.h"\nstatic const u8 musTab[%d][2] = {%s};\nstatic const u32 musPack[] = {%s};      // debut de chaque paquet dans "musiques"\nstatic const u8 musOld[4] = {%s};      // premiere case des jeux 1 a 4\n// clavier de la salle de musique : voie Megadrive des parties FM1 a FM5 (0-5, 7 = echantillons, 8-9 = moitie de FM3, 15 = muette) ; hauteur des notes echantillonnees\nstatic const u8 musVoies[%d][3] = {%s};\n#define PCM_NOTE %d\n%sstatic const u8* const musHaut[%d] = {%s};\n'%(len(noms),','.join('{%d,%d}'%(k,i) for n,k,i in noms),','.join(map(str,deb)),','.join(map(str,base)),len(noms),','.join('{%d,%d,%d}'%(v[0]|v[1]<<4,v[2]|v[3]<<4,v[4]) for v in voies),N+2,''.join('static const u8 musHaut%d[] = {%s};\n'%(k,','.join(str(h[i+1]) for i in range(len(h))) or '0') for k,h in enumerate(haut)),len(haut),','.join('musHaut%d'%k for k in range(len(haut))))+''.join('#define mus_%s musTab[%d]\n'%(n,j) for j,(n,k,i) in enumerate(noms) if n))
     open(ROOT+'/res/sound.res','w').write('BIN musiques "musiques.bin" 256\n'+''.join(f'WAV sfx_se{k:02d} "se{k:02d}.wav" XGM2\n' for k in(1,2,3,4,5,6,7,8,9,10,11,12,13,15)))

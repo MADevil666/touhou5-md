@@ -6,7 +6,6 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[
 import numpy as np
 from PIL import Image
 from gfx98 import pi,rd,bfnt
-from pmd import Song
 md=lambda c:sum(int(round(int(v)*7/255))<<s for v,s in zip(c,(1,5,9)))
 words=lambda t:[int(''.join('%X'%v for v in r),16) for r in t]
 W,H=40,22; tiles=[]; idx={}; pics=[]; pid={}; pals=[]
@@ -205,60 +204,36 @@ for n,(x,p,g) in enumerate(pics):
     ix,a=R[seen[x.tobytes(),str(p),SEQ[n]]]; attr.append(SEQ[n]*3); cell+=a.tolist(); maps.append([tile(t) for t in ix])
 assert len(tiles)<1<<16
 # ---------- symboles 8x8 : goutte, coeur, etoile, colere, touche
-G=['.....X..,....XX..,...XX..X,..XX..XX,......X.,...XXX..,..XX....,........','.XX.XX..,XXXXXXX.,XXXXXXX.,XXXXXXX.,.XXXXX..,..XXX...,...X....,........','...X....,..XXX...,XXXXXXX.,.XXXXX..,.XXXXX..,XX...XX.,........,........','..XXXX..,.X....X.,X.....XX,.XXXXXX.,........,.X.X.X..,X.X.X...,........','........,XXXXXXX.,.XXXXX..,..XXX...,...X....,........,........,........']
+G=['.....X..,....XX..,...XX..X,..XX..XX,......X.,...XXX..,..XX....,........','.XX.XX..,XXXXXXX.,XXXXXXX.,XXXXXXX.,.XXXXX..,..XXX...,...X....,........','...X....,..XXX...,XXXXXXX.,.XXXXX..,.XXXXX..,XX...XX.,........,........','..XXXX..,.X....X.,X.....XX,.XXXXXX.,........,.X.X.X..,X.X.X...,........',
+   '.XXXXXX.,X....X.X,X.X..X.X,XXXXXX.X,X.X....X,X......X,X......X,.XXXXXX.','.XXXXXX.,X......X,X......X,X....X.X,X.X..X.X,XXXXXX.X,X.X....X,.XXXXXX.','.XXXXXX.,X......X,X......X,X......X,X......X,X....X.X,X.X..X.X,.XXXXXX.','.XXXXXX.,XXXXXX.X,X.X....X,X......X,X......X,X......X,X......X,.XXXXXX.']      # touche Retour : la fleche descend, comme les symboles 1C a 1F de TH05
 glyph=[np.array([[15 if q=='X' else 1 for q in r] for r in g.split(',')]) for g in G]
-# ---------- generique
-P=pi(rd('ED01.PI','D1'))[1].astype(float); st=[]; sidx={bytes(64):-1}; stf=[]
-def cdg(n):
-    b=rd(n,'D1'); w=lambda o:b[o]|b[o+1]<<8; ps,w_,h=w(0),w(2),w(4); return sum(np.unpackbits(np.frombuffer(b[16+(k+1)*ps:16+(k+2)*ps],np.uint8)).reshape(h,w_)[::-1].astype(int)<<k for k in range(4))
-prev=[]
-for i in range(11):
-    a=cdg('STF%02d.CDG'%i); a=np.where(a==1,0,P.mean(1)[a]); ys,xs=np.nonzero(a); a=a[ys.min():ys.max()+1,xs.min():xs.max()+1]; h,w=a.shape; nh,nw=round(h*.75),round(w*.75)
-    a=np.asarray(Image.fromarray(a.astype(np.float32)).resize((nw,nh),Image.BOX)); a=np.clip(a/200,0,1); cw,ch=-(-nw//8),-(-nh//8); o=np.zeros((ch*8,cw*8)); o[(ch*8-nh)//2:(ch*8-nh)//2+nh,(cw*8-nw)//2:(cw*8-nw)//2+nw]=a
-    v=np.round(o*7).astype(np.uint8); v=np.where(v>0,v+1,0).astype(np.uint8); prev.append(v); m=[]         # rampe : indices 2 a 8
-    for y in range(ch):
-        for x in range(cw):
-            t=v[y*8:y*8+8,x*8:x*8+8]; k=t.tobytes()
-            if k not in sidx: sidx[k]=len(st); st.append(t)
-            m.append(sidx[k])
-    stf.append((cw,ch,m))
-orb=bfnt(rd('STF00.BFT','D1'))[0]; part=bfnt(rd('STF01.BFT','D1'))[0]
-def small(im):                       # 32 -> 24 : couleur la plus proche de la moyenne
-    r=np.zeros((24,24),int); u=im.repeat(3,0).repeat(3,1).reshape(24,4,24,4).transpose(0,2,1,3).reshape(24,24,16)
-    for y in range(24):
-        for x in range(24):
-            q=u[y,x]; q=q[q>0]
-            if len(q)>7: r[y,x]=1+((P[1:]-P[q].mean(0))**2).sum(1).argmin()
-    return r
-spr=[t for f in orb for q in [small(f)] for t in [q[y:y+8,x:x+8] for x in(0,8,16) for y in(0,8,16)]]+list(part)
-s=Song(os.path.join(ROOT,'..','extraction','data','D1','STAFF.M2')).run(); bars=[int(round(s.time[k*s.bar]*60)) for k in(30,48,76,92,120,172,188,204,220,236)]
 u=rd('_UDE.TXT','D1').decode('cp932'); ude=[u[i:i+28].strip() for i in range(0,1050,30)]; assert len(ude)==35 and all(ude),ude
+# ---------- cartes des images : suites (premiere tuile, longueur) ; bit 15 : la meme tuile repetee, sinon des tuiles qui se suivent
+runs=[]; rlen=[]; roff=[]; assert len(tiles)<1<<15
+for m in maps:
+    roff.append(len(runs)); i=0
+    while i<len(m):
+        j=i+1; rep=j<len(m) and m[j]==m[i]
+        while j<len(m) and j-i<255 and m[j]==m[j-1]+(not rep): j+=1
+        runs.append(m[i]|rep<<15); rlen.append(j-i); i=j
 # ---------- ecriture
 def arr(t_,n,v,f,per=16): return f'const {t_} {n}[{len(v)}] = {{\n'+''.join('  '+','.join(f%q for q in v[i:i+per])+',\n' for i in range(0,len(v),per))+'};\n'
 tw=lambda T:[w for t in T for w in words(t)]
 def cs(q): return '0' if q is None else '"'+''.join('\\%03o'%ord(c) if ord(c)<32 else '\\'+c if c in '"\\' else c for c in q)+'"'
-gp=[md(c) for c in P.astype(int)]
-D=[('u32','end_tiles',tw(tiles),'0x%08X',8),('u16','end_maps',[v for m in maps for v in m],'%d',40),('u8','end_cell',[cell[i]|cell[i+1]<<2|cell[i+2]<<4|cell[i+3]<<6 for i in range(0,len(cell),4)],'%d',40),('u8','end_picpal',attr,'%d',30),('u8','end_jp',pjp,'%d',30),('u16','end_pal',[v for p in pals for v in p],'0x%04X',16),
- ('u32','end_glyphs',tw(glyph),'0x%08X',8),('u32','staff_tiles',tw(st),'0x%08X',8),('u32','staff_spr',tw(spr),'0x%08X',8),('s16','staff_map',[v for w,h,m in stf for v in m],'%d',40),('u16','staff_pal',gp,'0x%04X',16),('u16','staff_bars',bars,'%d',16),('u8','cast_pic',cast,'%d',7),('u8','cast_lines',list(CN),'%d',7)]
+D=[('u32','end_tiles',tw(tiles),'0x%08X',8),('u16','end_run',runs,'%d',40),('u8','end_len',rlen,'%d',40),('u16','end_off',roff,'%d',40),('u8','end_cell',[cell[i]|cell[i+1]<<2|cell[i+2]<<4|cell[i+3]<<6 for i in range(0,len(cell),4)],'%d',40),('u8','end_picpal',attr,'%d',30),('u8','end_jp',pjp,'%d',30),('u16','end_pal',[v for p in pals for v in p],'0x%04X',16),
+ ('u32','end_glyphs',tw(glyph),'0x%08X',8),('u8','cast_pic',cast,'%d',7),('u8','cast_lines',list(CN),'%d',7)]
 o=0; txt=[]
-for w,h,m in stf: txt.append((w,h,o)); o+=w*h
 with open(ROOT+'/src/end_data.c','w') as f:
     f.write('// GENERE par gen/end.py - ne pas editer\n#include "end_data.h"\n')
     for g in D: f.write(arr(*g))
-    f.write('const StaffText staff_text[%d] = {%s};\n'%(len(txt),','.join('{%d,%d,%d}'%q for q in txt)))
     f.write('const char* const ude[35] = {%s};\n'%','.join(map(cs,ude)))
     for c,q in enumerate(S): f.write('static const EndOp ed%d[] = {\n'%c+''.join('  {E_%s,%d,%d,%s},\n'%(a,b,d,cs(e)) for a,b,d,e in q)+'};\n')
     f.write('const char* const cast_text[47] = {\n%s};\n'%''.join('  %s,\n'%cs(q) for q in ctxt)); f.write('const EndOp* const endings[12] = {ed0, ed1, ed2, ed3, ed4, ed5, ed6, ed7, ed8, ed9, ed10, ed11};      // 4 bonnes, 4 mauvaises, 4 de l\'Extra\n')
 with open(ROOT+'/src/end_data.h','w') as f:
-    f.write('// GENERE par gen/end.py\n#pragma once\n#include <genesis.h>\nenum { E_END, E_PIC, E_LINE, E_KEY, E_CLEAR, E_MUSIC, E_MUSOFF, E_FADE, E_WAIT, E_SPEED };\ntypedef struct { u8 op, a; u16 b; const char* s; } EndOp;\ntypedef struct { u8 w, h; u16 map; } StaffText;\n')
-    f.write(f'#define END_W {W}\n#define END_H {H}\n#define END_SETS {SETS}\n#define N_GLYPHS {len(glyph)}\n#define N_STAFF {len(st)}\n#define N_STAFFSPR {len(spr)}\n')
+    f.write('// GENERE par gen/end.py\n#pragma once\n#include <genesis.h>\nenum { E_END, E_PIC, E_LINE, E_KEY, E_CLEAR, E_MUSIC, E_MUSOFF, E_FADE, E_WAIT, E_SPEED };\ntypedef struct { u8 op, a; u16 b; const char* s; } EndOp;\n')
+    f.write(f'#define END_W {W}\n#define END_H {H}\n#define END_SETS {SETS}\n#define N_GLYPHS {len(glyph)}\n')
     for g in D: f.write(f'extern const {g[0]} {g[1]}[{len(g[2])}];\n')
-    f.write('extern const StaffText staff_text[];\nextern const char* const ude[35];\nextern const EndOp* const endings[12];\nextern const char* const cast_text[47];\n')
-print(len(pics),'images,',len(tiles),'tuiles',len(tiles)*32//1024,'Ko,',len(pals),'palettes ; generique',len(st),'tuiles ; mesures',bars); print([len(q) for q in S],'operations ; titres',len(ude)); assert 16+len(st)+len(spr)<1424
+    f.write('extern const char* const ude[35];\nextern const EndOp* const endings[12];\nextern const char* const cast_text[47];\n')
+print(len(pics),'images,',len(tiles),'tuiles',len(tiles)*32//1024,'Ko,',len(pals),'palettes'); print([len(q) for q in S],'operations ; titres',len(ude))
 if __name__=='__main__' and len(sys.argv)>1:
-    y=0; o=np.zeros((500,300),np.uint8)
-    for v in prev: o[y:y+v.shape[0],:v.shape[1]]=v*31; y+=v.shape[0]+2
-    q=np.zeros((24,300),np.uint8)
-    for i,f in enumerate(orb): q[:,i*26:i*26+24]=small(f)*16
-    o[470:494]=q; Image.fromarray(o).resize((900,1500),0).save(sys.argv[1])
     for q in S[0]+S[2]: print(q)

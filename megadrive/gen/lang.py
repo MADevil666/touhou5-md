@@ -33,9 +33,8 @@ def latin(L):
     for k,p in EN.items():
         o=[]
         for s,fc,l in p:
-            t=para(l); q=[] if s==255 or not t else [x for u in d[KD[t]].split('/') for x in wrap(u,26)]
-            if len(q)>4: err.append((L,KD[t],d[KD[t]],len(q)))
-            o.append((s,fc,(q+['']*4)[:4]))
+            t=para(l); q=[] if s==255 or not t else [x for u in d[KD[t]].split('/') for x in wrap(u,19)]
+            o.append((s,fc,q))
         D[k]=o
     E=[]
     for ops in EE:
@@ -63,12 +62,12 @@ LARG=99
 GAIJI={3:'♪',5:'\ue005',6:'②',7:'！',8:'？',9:'①',10:'！！',11:'！？',12:'…',18:'♪',19:'☆',20:'④'}      # symboles des dialogues (th05/sprites/gaiji.bmp de ReC98)
 ORIG=False                        # vrai : texte japonais, symboles et retraits gardes
 def tx2(b,solo=False):             # meme format que gen/th05.py : dialog(), mais les lignes d'origine sont gardees
-    cur=[]; i=b[0]|b[1]<<8; side=0; face=[0,0]; lines=[]; buf=None; parts=[]; mus=0
+    cur=[]; i=b[0]|b[1]<<8; side=0; face=[15,15]; lines=[]; buf=None; parts=[]; mus=0
     def flush():
         nonlocal lines,buf,mus
         if buf is not None: lines.append(buf)
         buf=None; q=[x for l in lines if l.strip('\u3000 ') for x in jwrap(l.rstrip('\u3000 ') if ORIG else l.strip('\u3000 '),LARG)]; lines=[]
-        while q: cur.append((side|mus,face[side],(q[:4]+['']*4)[:4])); mus=0; q=q[4:]
+        if q: cur.append((side|mus,face[0]|face[1]<<4,q)); mus=0
     def endpart():
         nonlocal cur
         flush(); parts.append(cur); cur=[]
@@ -76,14 +75,14 @@ def tx2(b,solo=False):             # meme format que gen/th05.py : dialog(), mai
         c=b[i]
         if c==0xFF:
             flush(); n=b[i+1] if i+1<len(b) else 0xFF; i+=2
-            if n==0xFF: endpart(); face=[0,0]
+            if n==0xFF: endpart(); face=[15,15]
             elif n==5 and solo: i=b.index(0,i)+1; mus=0x40
-            elif n==5: i=b.index(0,i)+1; endpart()
-            elif n==9: i=b.index(b'\x0a',i)+2; side=1
+            elif n==5: i=b.index(0,i)+1; endpart(); face=[15,15]
+            elif n==9: mus|=0x20 if b[i] else 0x10; i=b.index(b'\x0a',i)+2; side=1
             else: side=n
         elif c in(0,1): side=c; i+=1
-        elif c==5: mus=0 if b[i+1]==0x24 else 0x40; i=b.index(0,i)+1
-        elif c==2: face[side]=b[i+1] if b[i+1]<255 else face[side]; i+=2
+        elif c==5: mus|=0 if b[i+1]==0x24 else 0x40; i=b.index(0,i)+1
+        elif c==2: face[side]=min(b[i+1],15); i+=2
         elif c==0x0c:
             if ORIG: buf=(buf or '')+GAIJI[b[i+1]]
             i+=2
@@ -99,8 +98,8 @@ def original(d):                   # dossier des _DM0x.TX2 -> memes numeros que 
     for n in range(7):
         q=tx2(R(n))
         if n==3: q=[x for p in q[:4] for x in(p,[])]+tx2(R(9),True)[:8]+tx2(R(8),True)[:8]
-        if n==5: q=[x for p in q[:4] for x in([(s,3 if s&1 and not f else f,l) for s,f,l in p],[])]
-        for k,p in enumerate(q): D[n+1,k]=p+[(255,0,['']*4)]
+        if n==5: q=[x for p in q[:4] for x in(p,[])]
+        for k,p in enumerate(q): D[n+1,k]=p+[(255,0,[])]
     return D
 JD=None; JX=os.path.join(ROOT,'..','extraction','data','JP')      # sourcejp n'est jamais modifie : les archives sont extraites a part
 JS=os.path.join(ROOT,'..','sourcejp')
@@ -111,7 +110,7 @@ def kana(d):
 for d,_,fs in os.walk(JX):         # l'archive du patch anglais porte le meme nom : seul un texte en kana est accepte
     if '_DM00.TX2' in fs and kana(d): JD=d
 T0=original(os.path.join(ROOT,'..','extraction','data','D2')); assert {k:[q[:2] for q in p] for k,p in T0.items()}=={k:[q[:2] for q in p] for k,p in EN.items()},'lecteur TX2 : ecart avec gen/th05.py'
-LARG=25; ORIG=True
+LARG=18; ORIG=True
 def japanese():
     fins=[[tuple(q) for q in o] for o in json.load(open(os.path.join(ROOT,'gen','lang','jp_end.json'),encoding='utf-8'))]
     if JD: D=original(JD); assert set(D)==set(EN); print('dialogues japonais d origine :',JD); return D,fins
@@ -120,9 +119,8 @@ def japanese():
     for k,p in EN.items():
         o=[]
         for s,fc,l in p:
-            t=para(l); q=[] if s==255 or not t else [x for u in d[KD[t]].split('/') for x in jwrap(u,25)]
-            if len(q)>4: err.append(('jp',KD[t],len(q)))
-            o.append((s,fc,(q+['']*4)[:4]))
+            t=para(l); q=[] if s==255 or not t else [x for u in d[KD[t]].split('/') for x in jwrap(u,18)]
+            o.append((s,fc,q))
         D[k]=o
     return D,fins
 TXT={L:latin(L) for L in LAT}; TXT['jp']=japanese()
@@ -216,7 +214,7 @@ def cs(q): return '0' if q is None else '"'+''.join('\\%03o'%ord(c) if ord(c)<32
 out=['// GENERE par gen/lang.py - ne pas editer\n#include "lang_data.h"\n']; langs=list(LAT)+['jp']
 for n,L in enumerate(langs):
     f=lat(L) if L!='jp' else j12; D,E=TXT[L]
-    for (st,k),p in D.items(): out.append('static const Page %s%d_%d[] = {%s};\n'%(L,st,k,','.join('{%d,%d,{%s}}'%(s,fc,','.join(cs(f(x)) for x in l)) for s,fc,l in p)))
+    for (st,k),p in D.items(): out.append('static const Page %s%d_%d[] = {%s};\n'%(L,st,k,','.join('{%d,%d,%s}'%(s,fc,cs('\n'.join(f(x) for x in l)) if l else '0') for s,fc,l in p)))
     for st in range(1,8): out.append('static const Page* const %s%d[] = {%s};\n'%(L,st,','.join('%s%d_%d'%(L,st,k) for k in range(len([1 for q in D if q[0]==st])))))
     for k,o in enumerate(E): out.append('static const EndOp %se%d[] = {%s};\n'%(L,k,',\n'.join('{E_%s,%d,%d,%s}'%(a,b,c,cs(e if e is None else f(e))) for a,b,c,e in o)))
     out.append('static const char* const %sc[47] = {%s};\n'%(L,','.join(cs(lat(L)(q) if L!='jp' else J8.enc(q)) for q in CAST[n])))
@@ -232,10 +230,14 @@ out.append('const char* const stage_titles[5][7][3] = {%s};\n'%',\n'.join('{'+',
 px=lambda r:'0x%08X'%int(''.join('F' if v else '0' for v in r),16)
 for i,f in enumerate(fonts): out.append('static const Accent acc%d[] = {%s,{0,{0}}};\n'%(i,','.join('{%d,{%s}}'%(ord(c)-32,','.join(px(r) for r in g)) for c,g in f)))
 out.append('const Accent* const lang_acc[5] = {0,acc0,acc1,acc2,0};\n')
-out.append('const u8 jp12[N_JP12][12] = {%s};\nconst u8 jp8[N_JP8][8] = {%s};\n'%tuple(',\n'.join('{'+','.join('%d'%v for v in g)+'}' for g in J.t) for J in(J12,J8)))
+NJ=len(J8.t); import salle; salle.ecrire(J8,cs,''.join(c for L in langs[:3] for c in code[L])); print('signes 8x8',NJ,'->',len(J8.t))      # les signes des commentaires viennent apres ceux du jeu
+out.append('const u8 jp12[N_JP12][12] = {%s};\nconst u8 jp8[][8] = {%s};\n'%tuple(',\n'.join('{'+','.join('%d'%v for v in g)+'}' for g in J.t) for J in(J12,J8)))
+bi=''.join(''.join(q[1:5]) for q in ui if q[0][:2] in('V_','U_')); assert all(c in salle.RANG for c in bi),[c for c in bi if c not in salle.RANG]      # textes du bilan
+o=['static const u8 etr%s[] = {%s0};\n'%(L,''.join('%d,%d,'%(ord(q)-32,salle.RANG[c]) for c,q in code[L].items() if c in salle.RANG)) for L in langs[:3]]; assert max(salle.RANG[c] for L in langs[:3] for c in code[L] if c in salle.RANG)<256
+out.append(''.join(o)+'const u8* const lang_etr[5] = {0,%s,0};      // police etroite : signe remplace, rang de la lettre accentuee\n'%','.join('etr'+L for L in langs[:3]))
 assert not err,'\n'.join(map(str,list(dict.fromkeys(err))[:60]))
 open(ROOT+'/src/lang_data.c','w',encoding='ascii').write(''.join(out))
-open(ROOT+'/src/lang_data.h','w',encoding='ascii').write('// GENERE par gen/lang.py\n#pragma once\n#include <genesis.h>\n#include "gfx_data.h"\n#include "end_data.h"\nenum { EN, FR, ES, PT, JP, N_LANG };\nenum { %s, N_TX };\ntypedef struct { u8 c; u32 t[8]; } Accent;\n#define N_JP12 %d\n#define N_JP8 %d\nextern const char* const mus_old[2][84], *const mus_game_jp[5];\nextern const char* const stage_titles[5][7][3];\nextern const Page* const* const lang_dlg[4][7];\nextern const EndOp* const lang_end[4][12];\nextern const char* const* const lang_cast[5];\nextern const char* const mus_jp[23];\nextern const char* const ui_text[5][N_TX];\nextern const Accent* const lang_acc[5];\nextern const u8 jp12[N_JP12][12];\nextern const u8 jp8[N_JP8][8];\n'%(', '.join(q[0] for q in ui),len(J12.t),len(J8.t)))
+open(ROOT+'/src/lang_data.h','w',encoding='ascii').write('// GENERE par gen/lang.py\n#pragma once\n#include <genesis.h>\n#include "gfx_data.h"\n#include "end_data.h"\nenum { EN, FR, ES, PT, JP, N_LANG };\nenum { %s, N_TX };\ntypedef struct { u8 c; u32 t[8]; } Accent;\n#define N_JP12 %d\n#define N_JP8 %d\nextern const u8* const lang_etr[5];\nextern const char* const mus_old[2][84], *const mus_game_jp[5];\nextern const char* const stage_titles[5][7][3];\nextern const Page* const* const lang_dlg[4][7];\nextern const EndOp* const lang_end[4][12];\nextern const char* const* const lang_cast[5];\nextern const char* const mus_jp[23];\nextern const char* const ui_text[5][N_TX];\nextern const Accent* const lang_acc[5];\nextern const u8 jp12[N_JP12][12];\nextern const u8 jp8[][8];\n'%(', '.join(q[0] for q in ui),len(J12.t),NJ))
 print('japonais :',len(J12.t),'signes 8x12,',len(J8.t),'signes 8x8')
 if len(sys.argv)>1:
     g=[(c,a) for i in range(3) for c,a in fonts[i]]; im=np.zeros((9*8,16*9),int)

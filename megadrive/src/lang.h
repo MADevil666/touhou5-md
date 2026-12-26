@@ -3,6 +3,9 @@
 #include "lang_data.h"
 static u8 lang; static bool fontPlain;          // fontPlain : police d'origine complete (records, salle de musique)
 static u32 ePix[1280];                          // tampon de tuiles partage (fins, menus, dialogues)
+static void pkTiles(const u16* p, u16 t, u16 n) {      // tuiles compressees (gen/pack.py), par blocs de 128
+    while (n) { u16 k = n > 128 ? 128 : n; lz4w_unpack((const u8*)(p + 1), (u8*)ePix); VDP_loadTileData(ePix, t, k, DMA); p += 1 + (*p >> 1); t += k; n -= k; }
+}
 static const char* tx(u16 id) { return ui_text[lang][id]; }
 static u16 tlen(const char* s) { u16 n = 0; while (*s) { if (*(const u8*)s & 0x80) s++; s++; n++; } return n; }      // largeur en cases
 static TileSet* fontGet(void) {

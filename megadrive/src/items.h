@@ -25,7 +25,7 @@ static void pnDraw(void) {
     for (u16 half = 0; half < 2; half++, p = pn + NPN - w, z = pn + NPN) for (; p < z; p++) if (p->t) {
         if (p->t == 1) pnK--;
         u16 a = 36 - p->t--; s16 r = (p->y - (a < 24 ? 0 : UP[a - 24])) >> 3, c = p->x >> 3; if ((u16)r >= 28) continue;
-        u16* m = MAPROW0 + (r + 1) * 32 + c, at = 0x8000 | (p->yel ? 3 << 13 : 0);
+        u16* m = MAPROW0 + (r + 1) * 32 + c, at = p->yel ? 0xA000 : 0xC000;      // couleur 12 : jaune dans la palette 1, blanche dans la 2, contour noir
         for (u16 i = 0; i < p->n; i++, c++, m++) if ((u16)c < 28 && !*m) *m = at + T_NUM + p->d[i];
     }
 }
@@ -33,10 +33,11 @@ static void bonusUnits(u16 n, u16 unit, s16 X, s16 Y) {        // n nombres jaun
     PTS(mulu(n, unit)); if (n > 40) n = 40;
     while (n--) { s16 x = X - SP(64) + (random() & 2047); points10(clamp(x, 0, SP(384)), Y - SP(64) + (random() & 2047), unit, TRUE); }
 }
+static void splashAdd(s16 X, s16 Y);             // explosion.h
 // ------------------------------------------------------------------ objets
 static void drop(s16 X, s16 Y, u8 type) {
     if (pull && (type < I_BIGPOWER)) type = I_POWER;
-    for (Item* i = items; i < items + NI; i++) if (!i->on) { *i = (Item){X, Y, 0, -SP(3), type, 1}; if (i - items >= itHi) itHi = i - items + 1; res.spawned++; return; }
+    for (Item* i = items; i < items + NI; i++) if (!i->on) { *i = (Item){X, Y, 0, -SP(3), type, 1}; splashAdd(X, Y); if (i - items >= itHi) itHi = i - items + 1; res.spawned++; return; }
 }
 static u8 dropN;                                // tire au hasard au debut de chaque niveau
 static void dropNext(s16 X, s16 Y) {            // un ennemi sur deux, selon la table ENEMY_DROPS ; toujours P pendant une bombe

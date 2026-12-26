@@ -1,0 +1,108 @@
+# jeu.numero|lignes de tete (separees par /)|commentaire de ZUN
+1.1|arreglo PMD/Tema del título|Creo que ha renacido con mucho estilo. Y aun así, qué recuerdos...
+1.2|con algún arreglo/Tema: fases 1-4, Infierno 16-19|Esta melodía me marcó mucho. Todavía hoy me sorprendo tocándola cuando compongo.
+1.3|arreglo veloz/Tema de Shingyoku|Me parece que las melodías son algo distintas de mi música actual. ¿En qué será? (Los acordes casi no han cambiado. (^^;)
+1.4|arreglo discreto/Tema: Makai 6-9 y créditos|Al arreglar este tema antiguo lo noto muy sombrío. Es tranquilo, algo muy raro en este juego, ¿no?
+1.5|arreglo refrescante/Tema: Infierno 6-9|Es la primera música que compuse para un juego, así que le tengo mucho cariño. Los títulos del tipo "Touhou XXX" también salen de ella.
+1.6|arreglo intenso/Tema de Yuugenmagan y Mima|El modelo de mis temas de jefe actuales. No cambia mucho, pero el antiguo tiene PESO. (^^; ¿O será que los de ahora son ligeros? (Tampoco creo que sea eso...)
+1.7|arreglo con ritmo/Tema: Makai 11-14|Quizá sea un arreglo pegadizo, porque el original era muy sombrío. Sin querer, todos los temas me salieron japoneses... Nada que ver con los de ahora. (;_;)
+1.8|arreglo feliz/Tema: Infierno 11-14|Creo que es el tema más alegre del juego. Por eso el arreglo intenta resaltar esa sensación.
+1.9|arreglo fantástico/Tema de Elis y Kikuri|Este tema tiene un aire muy bueno. Una música así (con algo de misterio) es indispensable a mitad del juego. Bueno, lo que hago ahora no es tan distinto.
+1.10|arreglo oscuro/Tema: Makai 16-19|Para mí es mi segundo tema, compuesto justo después de "Strange Oriental Discourse". El tempo original era un desastre, así que lo hice algo más lento.
+1.11|arreglo relajado/Primer tema de Sariel|Suena muy bien para el final, ¿no? Por primera vez, ya no parece muy japonés. Creo que se escucha mucho mejor que el original.
+1.12|arreglo sereno/Segundo tema de Sariel|Un tema casi sin usar: solo suena un momento. Lo compuse para la pantalla del título, pero no encajaba... En el arreglo le he devuelto ese aire. (Es uno de mis favoritos.)
+1.13|arreglo despreocupado/Tema de Konngara|Avanza tan deprisa que uno piensa "¿En serio?". Son frases cortas unidas entre sí. ¿De verdad mejoró con el arreglo?
+1.14|arreglo de junio (?)/Tema final|Corto y agradable. Imaginad unos lirios en flor. Quizá veáis incluso el país de los melocotoneros. (Todo muy misterioso.)
+2.1|Tema del título|
+2.2|Tema de la fase 1|
+2.3|Tema de Rika|
+2.4|Tema de la fase 2|
+2.5|Tema de Meira|
+2.6|Tema de la fase 3|
+2.7|Tema del jefe de la fase 3|
+2.8|Tema de la fase 4|
+2.9|Tema de Marisa|
+2.10|Tema de la fase final|
+2.11|Tema de Mima|
+2.12|Tema de la fase Extra|
+2.13|Segundo tema de Rika|
+2.14|Tema final|
+2.15|Tema de los créditos|
+2.16|Música sin usar 1|La hice para la primera fase, pero... Los primeros temas del juego anterior eran tan oscuros que quise algo más alegre, y salió esto. Aun así, la descarté. (^^;
+2.17|Música sin usar 2|Iba a ser para la fase 2. No está mal, pero... Se queda a medias, así que la descarté.
+2.18|Música sin usar 3|Iba a ser para los créditos, pero... Un ritmo tan ligero es casi impensable hoy. (^^; Tiene buen origen, pero no encajaba con los otros temas del juego, así que la descarté.
+3.1|Tema del título|
+3.2|Tema de elegir personaje|
+3.3|Tema de Reimu Hakurei|
+3.4|Tema de Mima|
+3.5|Tema de Marisa Kirisame|
+3.6|Tema de Ellen|
+3.7|Tema de Kotohime|
+3.8|Tema de Kana Anaberal|
+3.9|Tema de Rikako Asakura|
+3.10|Tema del séptimo combate|
+3.11|Tema de Chiyuri Kitashirakawa|
+3.12|Tema de Yumemi Okazaki|
+3.13|Tema: llega el jefe|
+3.14|Tema: llega Yumemi|
+3.15|Tema final común|
+3.16|Tema final de día|
+3.17|Tema final de noche|
+3.18|Tema de los créditos|
+3.19|Tema del registro de nombre|
+3.20|Victoria|
+3.21|Fin de la partida|
+3.22|Música sin usar 1|La usaba mientras programaba el juego, antes de crear los personajes. No le iba bien a ninguno, así que la descarté.
+3.23|Música sin usar 2|Un tema muy espacial (?). No hago muchos así. Es el único que suena a juego de disparos, pero (¿por eso?) lo descarté. (¡Es que no le va a ningún personaje!)
+3.24|Música sin usar 3|No sé por qué, este tema con aire de pirámide acabó descartado. ¿Qué clase de personaje le iría bien?
+4.1|Tema del título|
+4.2|Fase 1, tema de Reimu|
+4.3|Fase 1, tema de Marisa|
+4.4|Tema de Orange|
+4.5|Tema de la fase 2|
+4.6|Tema de Kurumi|
+4.7|Tema de la fase 3|
+4.8|Tema de Elly|
+4.9|Tema de la fase 4|
+4.10|Tema de Reimu|
+4.11|Tema de Marisa|
+4.12|Tema de la fase 5|
+4.13|Primer tema de Yuuka|
+4.14|Tema de la fase final|
+4.15|Segundo tema de Yuuka|
+4.16|Tema de la fase Extra|
+4.17|Tema de Mugetsu|
+4.18|Tema de Gengetsu|
+4.19|Tema del final malo|
+4.20|Tema del final bueno|
+4.21|Tema de los créditos|
+4.22|Tema del registro de nombre|
+4.23|Música sin usar 1|Iba a ser el tema de la fase 1. Me pareció demasiado ligera, así que no la usé...
+4.24|Música sin usar 2|Iba a ser el tema de la fase 4. Me pareció algo despistada y la descarté. Pero quizá no esté tan mal, ¿no?
+4.25|Música sin usar 3|Iba a ser el tema de la fase 5. La descarté sin saber muy bien por qué. (jaja) Y eso que es bastante buena...
+4.26|Música sin usar 4|Iba a ser el tema de la fase 6. Pensé que la última fase pedía algo más sereno, así que la descarté.
+4.27|Música sin usar 5|Iba a ser el tema de la fase Extra. Quería algo un poco más ligero, así que lloré, lloré y la descarté.
+4.28|Música sin usar 6|Iba a ser para los créditos. No suena mucho a juego de disparos, así que la descarté.
+5.1||El tema del título de siempre. Fue el que marcó el rumbo de toda la música de este juego. No está mal, ¿verdad? (^^;
+5.2|Tema de la fase 1|Un tema bastante animado. Por una vez (^^; lo hice pensando en Touhou. Dream Express, el expreso de los sueños: disfrutad de la velocidad del estribillo.
+5.3|Tema de Sara|Este tema fijó la imagen de toda la música del juego: algo de estilo (^^; y un aire adorable. (Eso espero.) En la melodía asoman los colores de Gensokyo...
+5.4|Tema de la fase 2|Apostaba por el ritmo... pero si se escucha bien, la melodía también tiene estilo. ¿Es tan animado como la fase 1? Quería velocidad para esta fase, y salió esto.
+5.5|Tema de Louise|El tema de un jefe que nadie sabe qué hace ahí. (^^; Tiene demasiado estilo. (jaja) Quizá podía haberle sacado más partido...
+5.6|Tema de la fase 3|Suena bastante a Makai, ¿no? Las fases 1, 2 y 3 dan una gran sensación de velocidad. Como es el Makai, parece más occidental... supongo.
+5.7|Tema de Alice|Escuchado en serio (?), es más bien oscuro. (^^; En un juego de disparos, el jefe de la fase 3 es un punto clave, así que puse más empeño. No es que descuidara los otros... (^^;
+5.8|Tema de la fase 4|De repente todo se calma. (¿Tú crees?) Este tema me costó mucho, pero gracias a eso quedó con estilo. (¿Verdad?)
+5.9|Tema de Yuki y Mai|Buscaba un estilo fácil de entender. Es el tema más cercano a los juegos anteriores. Fue mucho más fácil que "Maple Wise". (^^;
+5.10|Tema de Yuki|La melodía recuerda un poco a Story of Eastern Wonderland. Solo recuerdo que lo acabé en un momento. Parece música de mis juegos antiguos.
+5.11|Tema de Mai|Hace pareja con "Crimson Maiden", y es algo más musical. Como es la fase 4, quise una enemiga fuerte y un tema de ese tipo. (¿De cuál?)
+5.12|Tema de la fase 5|Creo que logré que sonara a recta final. Sí, tiene bastante estilo. Me gusta mucho. (^^)
+5.13|Tema de Yumeko|Me costó muchísimo. Los acordes son los más complejos que he hecho; es casi un nuevo comienzo. Lo quería oscuro, y así quedó. Me gusta mucho, así que escuchadlo bien.
+5.14|Tema de la fase final|Esta fase solo sirve para recoger objetos antes del último jefe, por eso es tan corta. Me habría gustado poner solo un latido, pero no es ese tipo de juego. (jaja)
+5.15|Tema de Shinki|El tema del último jefe. Puse todo mi empeño, claro. Buscaba unir estilo y encanto. La melodía es fácil de recordar y resulta agradable. Le tengo mucho cariño.
+5.16|Tema de la fase Extra|Quería algo de cuento de hadas y con estilo. De cuento no tiene mucho, ¡pero qué estilo! Con tantas balas que esquivar, no podréis escucharlo con calma. (jaja)
+5.17|Segundo tema de Alice|Comparado con otros jefes Extra, aquí aposté por el ritmo. Sus ataques parecen trampa, pero la venceremos con buen ritmo. (^^;
+5.18|Tema del final malo|Parece uno de mis finales buenos, pero es el malo. (jaja) Será que mis finales buenos eran todos algo oscuros.
+5.19|Primer tema del final bueno|Un tema final con una fuerza inesperada. (jaja) Pero suena mucho a santuario. (^^;
+5.20|Segundo tema del final bueno|Quise hacer una especie de solo de piano, pero... hum. (jaja) El tema termina del todo a la mitad...
+5.21|Tema de los créditos|Un tema bastante corto. Es que quería que la imagen y la música coincidieran. O sea, que hay poco personal (y los créditos son cortos). (jaja)
+5.22|Tema final del Extra|Quise hacer algo ligero y japonés como rehabilitación. ¡Fracaso! (jaja) Pero el tema me encanta. (^^) En el fondo me gusta esta clase de música (es la única que sé hacer).
+5.23|Tema del registro de nombre|Este es muy japonés. Creo que en este juego tendría que haber más temas así... (jaja)

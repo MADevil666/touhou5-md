@@ -6,7 +6,7 @@ def uns(s): return re.sub(r'\\([0-7]{3})',lambda m:MARK[int(m[1],8)-1],s).replac
 def dialogs():
     g=open(ROOT+'/src/gfx_data.c',encoding='latin1').read(); D={}
     for m in re.finditer(r'static const Page dlg(\d+)_(\d+)\[\] = \{\n(.*?)\n\};',g,re.S):
-        D[int(m[1]),int(m[2])]=[(int(a,0),int(b),[uns(q) for q in re.findall(r'"((?:[^"\\]|\\.)*)"',l)]) for a,b,l in re.findall(r'\{(\w+),(\d+),\{(.*?)\}\}',m[3])]
+        D[int(m[1]),int(m[2])]=[(int(a,0),int(b),[uns(q).replace('\n',' ') for q in l.replace('\\n','\n').split('\\013')]) for a,b,l in re.findall(r'\{(\w+),(\d+),(?:0|"((?:[^"\\]|\\.)*)")\}',m[3])]
     return D
 TI=re.compile(r'^(Gatekeeper|Makai Person|Witch of Death|Black Witch|White Witch|Makai Maid|The Goddess of Makai|.*Gatekeeper)')
 def para(l):

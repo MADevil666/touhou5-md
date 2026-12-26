@@ -2,11 +2,12 @@
 #include "overlay_data.h"
 // ------------------------------------------------------------------ tuiles : tous les trous de la memoire video (fin des kunais, tables de defilement et de sprites, colonnes cachees de la fenetre)
 #define OV_N 131
+#define SLOT_T(s) (T_DYN + 48 + (stageN == EXTRA ? 108 : 0) + (s) * 75)      // boulettes orientees ; pendant un dialogue : lettres bleues ou texte japonais
 static u16 ovTile(u16 k) {
     if (k < 31) return 1601 + k; k -= 31; if (k < 12) return 1652 + k; k -= 12; if (k < 16) return 1424 + k; k -= 16;
     if (k < 56) return 1664 + (k >> 1) * 4 + (k & 1) * 3; return 1776 + k - 56;
 }
-static u16 fontT[FONT_LEN], ovN, ovFade, ovNote, ovSpark[6], ovY[64];       // fontT : case prete a poser dans le plan A, 0 = vide ; ovY : lettres jaunes de "STAGE n"
+static u16 fontT[FONT_LEN], ovN, ovFade, ovNote, ovJ, ovLine, ovSpark[6], ovY[64];       // fontT : case prete a poser dans le plan A, 0 = vide ; ovY : lettres jaunes de "STAGE n"
 static void glyphShade(const u32* s, u32* d, u32 col) {          // pixels pleins en col, ombre portee d'un pixel en couleur 1 (noir)
     u32 up = 0; for (u16 y = 0; y < 8; y++) { u32 m = s[y]; m |= m >> 1; m |= m >> 2; m &= 0x11111111; u32 sh = ((m >> 4) | up | (up >> 4)) & ~m; d[y] = m * col | sh; up = m; }
 }
@@ -20,15 +21,17 @@ static void ovLoad(void) {                      // acces direct : apres hard()
         if (dans("#$%&*;<@[\\]^_`{|}", c + 32)) { const Accent* q = a; if (!q) continue; while (q->c && q->c != c) q++; if (!q->c) continue; }      // signes inutilises, sauf s'ils portent une lettre accentuee
         glyphShade(p + c * 8, t, 15); fontT[c] = ovAdd(t);
     }
-    for (const char* s = ovStage(); *s; s++) if (*s != ' ' && !ovY[*s - 32]) { glyphShade(p + (*s - 32) * 8, t, 9); ovY[*s - 32] = ovAdd(t); }
+    for (u16 k = 0; k < (lang == JP ? 1 : 4); k++) for (const char* s = k ? tx(P_PAUSE + k - 1) : ovStage(); *s; s++) if (*s != ' ' && !ovY[*s - 32]) { glyphShade(p + (*s - 32) * 8, t, 9); ovY[*s - 32] = ovAdd(t); }
     MEM_free(ts); glyphShade(ov_note, t, 9); ovNote = ovAdd(t); for (u16 i = 0; i < 6; i++) ovSpark[i] = 0x8000 | ovTile(ovN++);
-    ovFade = 0x8000 | ovTile(ovN++); jReset(ovN, 2);
+    ovFade = 0x8000 | ovTile(ovN++); memset(t, 0, sizeof t); t[0] = 0xFFFFFFFF; t[1] = 0x11111111; ovLine = ovAdd(t);
+    if (lang == JP) { ovJ = ovN; for (u16 i = 0; i < 12; i++) { u32 g[8]; const u8* q = jp8[J_CODE(tx(P_PAUSE + (i % 6 >> 1)) + (i & 1) * 2)]; for (u16 y = 0; y < 8; y++) g[y] = jBits(q[y]); glyphShade(g, t, i < 6 ? 9 : 15); ovAdd(t); } }      // menu de pause : jaune puis blanc
+    jReset(ovN, 2);
 }
 static void ovPlain(bool on) {                  // dialogues : les memes lettres sur fond noir, puis de nouveau ombrees sans fond ; acces direct
-    TileSet* ts = fontGet(); const u32* p = (const u32*)ts->tiles; u32 t[8];
+    TileSet* ts = fontGet(); const u32* p = (const u32*)ts->tiles; u32 t[8], u[8];
     for (u16 c = 1; c < FONT_LEN; c++) if (fontT[c]) {
-        if (on) for (u16 y = 0; y < 8; y++) { u32 m = p[c * 8 + y]; m |= m >> 1; m |= m >> 2; m &= 0x11111111; t[y] = m * 15 | (0x11111111 & ~m); } else glyphShade(p + c * 8, t, 15);
-        VDP_loadTileData(t, fontT[c] & 0x7FF, 1, CPU);
+        if (on) for (u16 y = 0; y < 8; y++) { u32 m = p[c * 8 + y]; m |= m >> 1; m |= m >> 2; m &= 0x11111111; t[y] = m * 15 | (0x11111111 & ~m); u[y] = m * 6 | (0x11111111 & ~m); } else glyphShade(p + c * 8, t, 15);
+        VDP_loadTileData(t, fontT[c] & 0x7FF, 1, CPU); if (on) VDP_loadTileData(u, SLOT_T(0) + c, 1, CPU);      // les memes en bleu : replique precedente
     }
     MEM_free(ts);
 }
@@ -85,4 +88,30 @@ static void overlay(void) {                     // une fois par image, apres les
 // ------------------------------------------------------------------ bonus : tout est assombri a 60 %, sauf le texte (PaletteTone 60)
 static bool dimmed;
 static u16 dim(u16 c) { u16 o = 0; for (u16 h = 1; h <= 9; h += 4) o |= ((((c >> h) & 7) * 154) >> 8) << h; return o; }
-static void dimAll(void) { static u16 b[64]; for (u16 i = 0; i < 64; i++) { u16 c = tone ? palBuf[i] : pal_data[i]; b[i] = i == 15 || i == 9 ? c : dim(c); } dimmed = TRUE; toneLock = 1; DMA_queueDma(DMA_CRAM, b + 2, 4, 62, 2); }
+static void dimAll(void) { static u16 b[64]; for (u16 i = 0; i < 64; i++) { u16 c = i == PULSE_SLOT && starCol ? starCol : tone ? palBuf[i] : pal_data[i]; b[i] = i == 15 || i == 9 ? c : dim(c); } dimmed = TRUE; toneLock = 1; DMA_queueDma(DMA_CRAM, b + 2, 4, 62, 2); }
+// Lignes en couleur du bonus : copies des lettres, teintes, dans les places des boulettes orientees (plus aucune a ce moment). Acces direct : apres hard()
+static void bonusInk(void) {
+    static const u16 P[4] = {0, 0x0EE0, 0x022E, 0x00E0}; u16 vu[128], n = 0, t0 = lang == JP ? jBase + jN : SLOT_T(0), max = min(128, SLOT_T(stageN == EXTRA ? 2 : 3) - t0);
+    for (u16 i = 0; i < blN; i++) if (blC[i]) {
+        u16 row[30], x = 0; memset(row, 0, sizeof row);
+        for (const char* s = bl[i]; *s; x++) {
+            u16 a; if (*(const u8*)s & 0x80) { a = 0x8000 | jTile(s); s += 2; } else a = fontT[*s++ - 32];
+            if (a && x < blW[i]) {
+                u16 key = (a & 0x7FF) | (blC[i] << 12), k = 0; while (k < n && vu[k] != key) k++;
+                if (k == max) { row[x] = a; continue; }      // plus de place : la lettre reste blanche
+                if (k == n) {
+                    vu[n++] = key; u32 t[8]; VDP_setAutoInc(2); *(vu32*)VDP_CTRL_PORT = VDP_READ_VRAM_ADDR((u32)((a & 0x7FF) * 32)); for (u16 y = 0; y < 8; y++) t[y] = *(vu32*)VDP_DATA_PORT;
+                    for (u16 y = 0; y < 8; y++) { u32 m = (t[y] >> 3) & 0x11111111; t[y] = m * blC[i] | (t[y] & 0x11111111 & ~m); }
+                    VDP_loadTileData(t, t0 + k, 1, CPU);
+                }
+                a = TA(3, 0x8000 | (t0 + k));
+            }
+            row[x] = a;
+        }
+        memcpy(blM[i], row, 56);
+    }
+    DMA_queueDma(DMA_CRAM, (void*)P, 49 * 2, 4, 2);
+}
+static void bonusText(void) {
+    for (u16 i = 0; i < blN; i++) if (!blC[i]) text(bl[i], 0, blY[i]); else { u16 *m = MAPROW0 + (blY[i] + 1) * 32, *q = blM[i]; for (u16 x = 28; x--; q++, m++) if (*q) *m = *q; }
+}

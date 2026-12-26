@@ -103,14 +103,13 @@ shots_half:
     bra.s   2b
 
     .globl shots_draw
-shots_draw:                         // u16 shots_draw(Shot* s, u16 n, VDPSprite* sat, u16 index, u16 cel, u16 stride)
+shots_draw:                         // u16 shots_draw(Shot* s, u16 n, VDPSprite* sat, u16 index, u16 stride) ; deux images, alternees selon l'age du tir
     move.l  4(%sp),%a0
     move.l  8(%sp),%d0
     move.l  12(%sp),%a1
     move.l  16(%sp),%d1
     movem.l %d2-%d6/%a2-%a3,-(%sp)
-    move.l  48(%sp),%d3             // decalage d'image
-    move.l  52(%sp),%a2             // pas : 20 ou 40 octets
+    move.l  48(%sp),%a2             // pas : 20 ou 40 octets
     lea     xy_tab+18,%a3           // position -> coordonnee de sprite, voir bullets.s
     move.w  #0xFFC0,%d6
     move.w  #0x8000,%d4
@@ -127,8 +126,11 @@ shots_draw:                         // u16 shots_draw(Shot* s, u16 n, VDPSprite*
     move.w  %d5,%d2
     or.w    %d1,%d2
     move.w  %d2,(%a1)+
-    move.w  8(%a0),%d2
-    add.w   %d3,%d2
+    moveq   #1,%d2
+    and.b   12(%a0),%d2
+    add.w   %d2,%d2
+    add.w   %d2,%d2
+    add.w   8(%a0),%d2
     move.w  %d2,(%a1)+
     move.w  (%a0),%d2
     and.w   %d6,%d2

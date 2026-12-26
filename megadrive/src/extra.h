@@ -42,17 +42,16 @@ static void mid6Update(void) {
     bossDamage(TRUE); if (bo.hp <= 0 || bo.seen >= 20) midEnd(I_1UP);
 }
 // ------------------------------------------------------------------ fond d'Alice : hexagrammes animes par la palette, flammes laterales dans le meme plan
-static u16 hexBuf[28 * 32]; static u8 hexOn, hexT, hexMir, cR, cG, cB, cSt; static u16 curAura;
+static u8 hexOn, hexT, hexMir, cR, cG, cB, cSt; static u16 curAura;
 typedef struct { s16 b; u8 on; } Flame; static Flame fw[2]; static u8 fwN[2][28];      // 0 = gauche, 1 = droite ; b : pointe basse, pixels PC-98 ; fwN : cases couvertes par rangee
 #define FLAME_W(d) ((u16)(d) < 256 ? mul16(sin_tab[(d) >> 1], 75) >> 8 : 0)
 #define T_FTIP (T_ENEMY + 81 + 36)
 static void hexRow(u16 r) {                         // une rangee : fond (carte normale ou en miroir) et flammes par-dessus
     u16* d = hexBuf + r * 32; memcpy(d, st0->bossMap + (hexMir ? 1024 : 0) + r * 32, 56);
-    for (u16 c = 0; c < fwN[0][r]; c++) d[c] = TA(3, T_FTIP + 4); for (u16 c = 0; c < fwN[1][r]; c++) d[27 - c] = TA(3, 0x800 | (T_FTIP + 4));
+    for (u16 c = 0; c < fwN[0][r]; c++) d[c] = TA(2, T_FTIP + 4); for (u16 c = 0; c < fwN[1][r]; c++) d[27 - c] = TA(2, 0x800 | (T_FTIP + 4));
 }
 static void hexFill(void) { for (u16 r = 0; r < 28; r++) hexRow(r); DMA_queueDma(DMA_VRAM, hexBuf, VR_B, 28 * 32, 2); }
 static void hexStart(void) {
-    picOff(); hard(); bbT = st0->bossBg; bbN = st0->nBossBg; VDP_loadTileData(st0->bossBg, T_BOSSBG, st0->nBossBg, DMA); VDP_fillTileMapRect(BG_B, 0, 0, 0, 32, 32);
     memset(hexBuf, 0, sizeof hexBuf); memset(fwN, 0, sizeof fwN); scPix = 0; hexOn = 1; hexT = hexMir = 0; cR = cG = cB = cSt = 0; pal0 = 0; hexFill();
 }
 static void hexPal(void) {                          // meneur blanc, puis bleu clair et bleu : 9 et 18 images de retard, comme l'original
@@ -95,7 +94,7 @@ static void flames(void) {
 static void drawFlames(void) {                      // pointes : sprites, au pixel pres
     for (u16 s = 0; s < 2; s++) if (fw[s].on) {
         s16 y = mul16(fw[s].b, 149) >> 8;
-        for (s16 d = 14; d < 256; d += 27, y -= 16) { s16 l = FLAME_W(d); spr(s ? PF - l - 6 : l - 10, y - 16, SZ(2, 2), TA(3, (s ? 0x800 : 0) | T_FTIP)); }
+        for (s16 d = 14; d < 256; d += 27, y -= 16) { s16 l = FLAME_W(d); spr(s ? PF - l - 6 : l - 10, y - 16, SZ(2, 2), TA(2, (s ? 0x800 : 0) | T_FTIP)); }
     }
 }
 // ------------------------------------------------------------------ lasers fixes : 48 images de visee, puis pleins
@@ -195,7 +194,7 @@ static bool exCast(u16 f) {
 }
 static void exNext(bool to, s16 next, u8 pat) {
     phaseWon(to, 20);
-    rayI = 0; nextPhase(next); exP = pat; bo.pat = X_STAY;      // les lasers deja poses finissent leur cycle
+    rayI = 0; nextPhase(next, bossPhase >> 2); exP = pat; bo.pat = X_STAY;      // les lasers deja poses finissent leur cycle
 }
 static void exFinal(u16 f) {                        // gerbes opposees de plus en plus rapides ; elle balance de plus en plus large
     static u8 s;
@@ -209,8 +208,8 @@ static void exFinal(u16 f) {                        // gerbes opposees de plus e
 static void exaliceUpdate(void) {
     u16 f = ++bo.f, p = bossPhase; bool to = FALSE;
     switch (p) {
-    case 0: exHit(FALSE); if (f >= 192) { bossPhase = 1; bo.f = 0; se(SE_BOMB); flash = 4; hexStart(); } break;
-    case 1: exHit(FALSE); if (f >= 64) { bossPhase = 2; bo.f = 0; bo.mode = 1; bo.seen = 0; } break;
+    case 0: exHit(FALSE); if (f >= 192) { bossPhase = 1; bo.f = 0; se(SE_BOMB); } break;
+    case 1: exHit(FALSE); if (f >= 64) { bossPhase = 2; bo.f = 0; bo.mode = 1; bo.seen = 0; hexStart(); } break;
     case 2: case 6: case 10: case 14:
         if (bo.mode) exCast(f); else if (flystep((s16)f - 32)) { bo.f = 0; bo.mode = 1; to = ++bo.seen >= 32; exP = exK * 2 + (bo.seen & 1); }
         exHit(TRUE); if (to || bo.hp <= bo.hpEnd) exNext(to, p == 2 ? 21000 : p == 6 ? 15100 : p == 10 ? 9600 : 3400, 8 + (p >> 2));
@@ -236,7 +235,7 @@ static void drawAlice(void) {                       // halo du grimoire, lasers,
     if (bo.kind != B_EXALICE) return;
     if (bossPhase >= 2 && bossPhase < 18 && bo.pat <= X_CAST && !ghost) {
         u16 a = (exBlue ? 4 : 0) + ((stageT & 15) >> 2); if (a != curAura) { curAura = a; DMA_queueDma(DMA_VRAM, (void*)(aura_spr + a * 288), (T_ENEMY + 81) * 32, 576, 2); }
-        s16 x = PX(bo.x), y = PX(bo.y) - 4; u16 t = TA(3, T_ENEMY + 81); spr(x - 24, y - 24, SZ(3, 3), t); spr(x, y - 24, SZ(3, 3), t + 9); spr(x - 24, y, SZ(3, 3), t + 18); spr(x, y, SZ(3, 3), t + 27);
+        s16 x = PX(bo.x), y = PX(bo.y) - 4; u16 t = TA(2, T_ENEMY + 81); spr(x - 24, y - 24, SZ(3, 3), t); spr(x, y - 24, SZ(3, 3), t + 9); spr(x - 24, y, SZ(3, 3), t + 18); spr(x, y, SZ(3, 3), t + 27);
     }
     drawFlames(); drawRays(); exWarn();
 }

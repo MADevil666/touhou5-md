@@ -6,7 +6,7 @@ static const struct { const u32* t; const u16* m; const u32* f; u16 n, nf; } BP[
     {bomb_tiles0, bomb_map0, bomb_fx0, sizeof bomb_tiles0 / 32, sizeof bomb_fx0 / 32}, {bomb_tiles1, bomb_map1, bomb_fx1, sizeof bomb_tiles1 / 32, sizeof bomb_fx1 / 32},
     {bomb_tiles2, bomb_map2, bomb_fx2, sizeof bomb_tiles2 / 32, sizeof bomb_fx2 / 32}, {bomb_tiles3, bomb_map3, bomb_fx3, sizeof bomb_tiles3 / 32, sizeof bomb_fx3 / 32}};
 static u8 hAng;
-static struct { s16 x[8], y[8], vx, vy; } bStar[6]; static struct { s16 x, y; u8 t; } bRing[6];
+static struct { s16 x[8], y[8], vx, vy; } bStar[6]; static struct { s16 x, y; u8 t; } bRing[8];     // cercles de Reimu : 17 images, de 4 a 132 pixels PC-98 de rayon
 static struct { s16 x, y, r; u8 a; } bRay[8];   // rayons de Marisa, disques de Mima
 static void picTone(s16 p) { s16 k = p <= 100 ? 0 : ((p - 100) * 21) >> 8; toneLock = 0; setTone(k > 8 ? 8 : k); toneLock = 1; }     // PaletteTone 100 a 200 -> 0 a 8
 static void cover(void) { u32* d = (u32*)(MAPROW0 + 32); const u32 v = 0x000F000F; for (u16 r = 0; r < 28; r++) { for (u16 i = 0; i < 14; i++) *d++ = v; d += 2; } }
@@ -16,7 +16,7 @@ static void volet(u16 k) {                      // seize masques : des carres bl
 }
 static void picOff(void) {                      // arret immediat (dialogue, arrivee du boss) : les tuiles du decor reviennent tout de suite
     if (!pic || pic == P_DONE) return;
-    hard(); DMA_waitCompletion(); VDP_loadTileData(st0->bg, T_STAGE, st0->nBg, DMA); if (bbN) VDP_loadTileData(bbT, T_BOSSBG, bbN, DMA);
+    hard(); DMA_waitCompletion(); VDP_loadTileData(st0->bg, T_STAGE, st0->nBg, DMA); if (bbN) VDP_loadTileData(bbT, T_BOSSBG, bbN, DMA); fxLoad(); DMA_flushQueue();
     pubB = VR_B; *(vu16*)VDP_CTRL_PORT = 0x8400 | (VR_B >> 13); toneLock = 0; setTone(0); pic = P_DONE;
 }
 static void disc(s16 cx, s16 cy, s16 r) {       // disque blanc dans le plan A : cases pleines, bords choisis selon les coins couverts
@@ -40,12 +40,22 @@ static void disc(s16 cx, s16 cy, s16 r) {       // disque blanc dans le plan A :
         }
     }
 }
+// Cercle qui grandit, dans le plan A : cases du bord toutes pretes, centre arrondi au coin de case le plus proche
+#define T_ARC (T_FX + 32)                       // 16 coins haut-gauche, 16 traits haut-bas, 16 traits gauche-droite
+static __attribute__((noinline, optimize("O2"))) void ring(s16 cx, s16 cy, u16 t) {
+    cx = (cx + 4) >> 3; cy = (cy + 4) >> 3; const u16 *q = bomb_ring + bomb_ring_off[t] * 3, *e = bomb_ring + bomb_ring_off[t + 1] * 3; u16* const m = MAPROW0 + 32;
+    while (q < e) {
+        s16 i = *q++, j = *q++; u16 k = T_ARC + *q++; const u16 r = cx + i, l = cx - 1 - i, d = cy + j, u = cy - 1 - j;
+        if (d < 28) { u16* p = m + (d << 5); if (r < 28) p[r] = k; if (l < 28) p[l] = k ^ 0x800; }
+        if (u < 28) { u16* p = m + (u << 5); k ^= 0x1000; if (r < 28) p[r] = k; if (l < 28) p[l] = k ^ 0x800; }
+    }
+}
 static void bombPic(void) {                     // une fois par image, plan A deja efface
     if (pic == P_DONE) { if (!bombT) pic = 0; return; }
     if (!bombT && !pic) return;
     const u16 T = charas[chr].bombT, e = charas[chr].bombPull, f = bombT ? T - bombT - 1 : T; const bool lent = chr == REIMU || chr == YUUKA;
     if (lent && f < 27) { volet(f >> 1); return; }
-    if (!pic) { pic = P_LOAD; picStep = 0; slotK[0] = slotK[1] = slotK[2] = 0xFF; for (u16 i = 0; i < 4; i++) { ctx.dtab[i] = NULL; ktSet(i); } }
+    if (!pic) { pic = P_LOAD; fxOk = 0; picStep = 0; slotK[0] = slotK[1] = slotK[2] = 0xFF; for (u16 i = 0; i < 4; i++) { ctx.dtab[i] = NULL; ktSet(i); } }
     if (pic == P_LOAD) {
         cover(); u16 o = picStep++ * P_CHUNK, n = BP[chr].n;
         if (o < n) { DMA_queueDma(DMA_VRAM, (void*)(BP[chr].t + o * 8), (T_STAGE + o) * 32, min(n - o, P_CHUNK) * 16, 2); if (o + P_CHUNK < n || BP[chr].nf > 40) return; }
@@ -66,10 +76,11 @@ static void bombPic(void) {                     // une fois par image, plan A de
         picStep++; if (o + P_CHUNK >= bbN) { pubB = VR_B; pic = P_END; }
         return;
     }
-    if (pic == P_END) { if (!bombT) { toneLock = 0; setTone(0); pic = 0; } return; }
+    if (pic == P_END) { if (!fxOk) fxLoad(); if (!bombT) { toneLock = 0; setTone(0); pic = 0; } return; }
     // illustration affichee
     if (lent && f <= 64) picTone(196 - (f - 32) * 3);
-    if (chr == MARISA) { if (f < 16) picTone(196 - f * 6); else picTone(f & 3 ? 100 : 150); }
+    if (chr == MARISA) { if (f < 16) picTone(196 - f * 6); else picTone(f & 3 ? 100 : 170); }
+    else if (chr == REIMU) { for (u16 i = 0; i < 8; i++) if (bRing[i].t) { u16 t = bRing[i].t++; if (t > 17) bRing[i].t = 0; else ring(bRing[i].x, bRing[i].y, t - 1); } }
     else if (chr == YUUKA && f > 64) { if (!(f & 3)) picTone(150); else if ((f & 3) == 2) picTone(100); }
     else if (chr == MIMA) {
         picTone(100 + f);
@@ -85,9 +96,8 @@ static void bombSprites(void) {                 // derriere les personnages : en
             s16 *x = bStar[i].x, *y = bStar[i].y; for (u16 k = 7; k; k--) { x[k] = x[k - 1]; y[k] = y[k - 1]; }
             x[0] += bStar[i].vx; y[0] += bStar[i].vy; if (x[0] <= SP(32) || x[0] >= SP(352)) bStar[i].vx = -bStar[i].vx; if (y[0] >= SP(400)) y[0] -= SP(400);
             spr(PX(x[0] - SP(32)) + 3, PX(y[0] - SP(16)) + 3, SZ(4, 4), TA(0, T_FX));
-            if (f <= 112 && (f & 7) == i) { bRing[i].x = PX(x[0]); bRing[i].y = PX(y[0] + SP(16)); bRing[i].t = 8; }
+            if (f <= 112 && (f & 7) == i) for (u16 k = 0; k < 8; k++) if (!bRing[k].t) { bRing[k].x = PX(x[0]); bRing[k].y = PX(y[0] + SP(16)); bRing[k].t = 1; break; }
         }
-        for (u16 i = 0; i < 6; i++) if (bRing[i].t) { bRing[i].t--; spr(bRing[i].x - 16, bRing[i].y - 16, SZ(4, 4), TA(0, T_FX + (bRing[i].t > 3 ? 32 : 48))); }
         for (u16 k = 2; k < 7; k += 2) for (u16 i = 0; i < 6; i++) spr(PX(bStar[i].x[k] - SP(32)) + 3, PX(bStar[i].y[k] - SP(16)) + 3, SZ(4, 4), TA(0, T_FX + 16));
     } else if (chr == MARISA && f >= 16) {
         if (!(f & 3)) { u16 k = ((f - 16) >> 2) & 7; bRay[k].x = px; bRay[k].y = py; bRay[k].r = 24; if (!(f & 15)) sparkRing(SP(0) + T106(FX(px)), T106(FX(py)), 3); }
