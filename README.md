@@ -10,7 +10,7 @@ The whole game is here: six stages, the Extra stage, four characters, four diffi
 
 The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou5-md/releases/latest)
 and on [itch.io](https://madevil666.itch.io/touhou-5-mystic-square-md). It has been
-tested on real hardware (Wondermega RG-M1) and in the BizHawk emulator.
+tested on real hardware (Wondermega RG-M1) and in the BizHawk emulator; a player also reports that v1.3 runs well on a PAL Mega Drive.
 
 **[Illustrated guide](https://claude.ai/artifact/NSEXBY8eoD7KURaitsiczF)**: the game, how to play, languages, how the port works, and what had to be adapted
 (also [in French](https://claude.ai/artifact/Ef1RXBn7ytMw3RkL2BjVxC)).
@@ -69,7 +69,7 @@ Le jeu est complet : six niveaux, le niveau Extra, quatre personnages, quatre di
 
 La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou5-md/releases/latest) du dépôt
 et sur [itch.io](https://madevil666.itch.io/touhou-5-mystic-square-md). Elle a été testée sur une vraie
-console (Wondermega RG-M1) et dans l'émulateur BizHawk.
+console (Wondermega RG-M1) et dans l'émulateur BizHawk ; selon un joueur, la v1.3 tourne bien aussi sur une Mega Drive PAL.
 
 **[Guide illustré](https://claude.ai/artifact/Ef1RXBn7ytMw3RkL2BjVxC)** : le jeu, comment jouer, les langues, le fonctionnement du portage et ce qu'il a fallu adapter
 (aussi [en anglais](https://claude.ai/artifact/NSEXBY8eoD7KURaitsiczF)).
