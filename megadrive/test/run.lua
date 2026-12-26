@@ -28,6 +28,15 @@ local ok,err=pcall(function()
     appui({B=true}); appui({Up=true}); appui({A=true}); etat(0xA300); step(60); shot("musique"); for i=1,3 do appui({Down=true}) end; appui({A=true}); step(60); shot("musique2"); appui({B=true}); etat(0xA100); appui({Up=true}); appui({A=true}); step(200); shot("records"); for i=1,4 do appui({Right=true}); step(60); shot("records"..i) end; appui({Start=true}); etat(0xA100)
     appui({Up=true}); appui({A=true}); etat(0xA200); step(16); for c=0,3 do step(8); shot("perso"..c); appui(c%2==0 and {Right=true} or {Down=true}) end; appui({B=true}); etat(0xA100); shot("retour"); appui({A=true}); etat(0xA200); step(20); appui({A=true}); step(60); shot("jeu")
     log:write(string.format("niveau %d vies %d\n",r(A.stageN)+1,r(A.lives))); log:close(); client.exit(); return end
+  if M=="retour" then                -- retour des records au titre (CHAR 0 : C, 1 : A lent, 2 : Start), une capture par image
+    etat(0xA100,{Start=true}); step(40); appui({Down=true}); appui({A=true}); step(200); shot("table"); local b=({[0]="C",[1]="B",[2]="Start"})[CH]
+    for i=1,110 do step(1,i<4 and {[b]=true} or {}); shot(string.format("%03d",i)); log:write(string.format("%d etat %x\n",i,r(A.dbg+14))) end; log:close(); client.exit(); return end
+  if M=="passage" then               -- CHAR 0 : du choix du personnage au jeu, 1 : du titre a la demo ; une capture par image
+    etat(0xA100,{Start=true}); if CH==0 then appui({A=true}); etat(0xA200); step(30); step(3,{A=true}) else step(560); for i=1,300 do if r(A.dbg+14)~=0xA100 then break end; step(1) end end
+    for i=1,110 do step(1); shot(string.format("%03d",i)) end; log:write("ok\n"); log:close(); client.exit(); return end
+  if M=="lis" then etat(0xA100,{Start=true}); step(40); shot("menu"); if os.getenv("LG") then mainmemory.write_u8(A.lang,tonumber(os.getenv("LG"))) end
+    for i=1,2 do appui({Down=true}) end; shot("menu3"); appui({Down=true}); appui({Start=true}); step(20); shot("options"); for i=1,5 do appui({Down=true}) end; appui({Right=true}); step(5); shot("options2"); appui({B=true}); step(4); for i=1,3 do appui({Up=true}) end; appui({A=true}); etat(0xA200); step(20)
+    for c=0,3 do step(8); shot("perso"..c); appui(c%2==0 and {Right=true} or {Down=true}) end; log:write("ok\n"); log:close(); client.exit(); return end
   if M=="lent" then                  -- option Turbo / Slow Mode dans les cinq langues, puis Reset
     etat(0xA100,{Start=true}); step(8); for i=1,3 do appui({Down=true}) end; appui({Start=true}); step(20); for i=1,5 do appui({Down=true}) end; step(4); shot("turbo"); appui({Right=true}); step(4); shot("slow0"); log:write("slow "..mainmemory.read_u8(A.optSlow).."\n")
     for l=1,4 do appui({Down=true}); appui({Down=true}); appui({Right=true}); step(30); appui({Up=true}); step(8); appui({Up=true}); step(12); shot("slow"..l) ; appui({A=true}); step(4); shot("turbo"..l); appui({A=true}); step(4) end

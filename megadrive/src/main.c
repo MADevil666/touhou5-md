@@ -2339,7 +2339,7 @@ static void screenInit(void) {                  // ecran de jeu ; rappele apres 
     VDP_fillTileMapRect(WINDOW, 0x8000 | 1, 28, 0, 12, 28);     // tuile systeme 1 = couleur 1 pleine
     VDP_setWindowOnRight(6); VDP_setWindowOnTop(0);
     VDP_loadTileData(gfx_tiles, TILE_USER_INDEX, GFX_NUM_TILES, DMA);
-    PAL_setColors(0, pal_data, 64, CPU); VDP_setTextPriority(1);
+    static const u16 noir[64] = {0}; PAL_setColors(0, noir, 64, CPU); VDP_setTextPriority(1);      // reste noir : les plans montrent encore les cartes de l'ecran precedent ; oeil() puis loadStage() mettent les couleurs
     memset(hudOld, 0xFF, sizeof hudOld); ctx.arr = bullets; ctx.map = MAPROW0 - 1; hudInit(); curPl = curSara = 0xFFFF;
 }
 static void faceTiles(u16 slot, u16 k) {        // portraits 64x64, a la place des ennemis (absents pendant le dialogue)
