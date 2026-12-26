@@ -469,11 +469,11 @@ young_fast:
     move.w  #LIM,%a2
 1:  move.b  8(%a1),%d0
     subq.b  #2,%d0
-    bls.s   7f                      // vitesse finale atteinte
+    bls.w   7f                      // vitesse finale atteinte
     move.b  9(%a1),%d1
     beq.s   4f
     cmp.b   #2,%d1
-    beq.s   7f                      // rebond
+    beq.s   3f                      // rebond
     move.b  %d0,8(%a1)
     movem.w (%a1),%d2-%d5
     sub.w   %d4,%d2
@@ -508,6 +508,23 @@ young_fast:
     sub.w   6(%a1),%d3
     movem.w %d2-%d3,4(%a0)
     bra.s   2b
+3:  movem.w (%a0),%d2-%d5           // rebondira : droit devant, tant qu'aucun bord n'est a deux pas (memes limites que dans youngUpdate)
+    add.w   %d4,%d4
+    add.w   %d4,%d2
+    sub.w   #4*64,%d2
+    cmp.w   #224*64,%d2
+    bcc.s   7f
+    add.w   %d5,%d5
+    add.w   %d5,%d3
+    sub.w   #4*64,%d3
+    cmp.w   #228*64,%d3
+    bcc.s   7f
+    move.b  %d0,8(%a1)
+    lea     -20(%a0),%a0
+    lea     -24(%a1),%a1
+    dbra    %d6,1b
+    moveq   #0,%d0
+    bra.s   8f
 6:  moveq   #1,%d0
     bra.s   9f
 7:  moveq   #0,%d0

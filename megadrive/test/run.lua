@@ -240,7 +240,8 @@ local ok,err=pcall(function()
     for g,hp in ipairs({4500,2700,1100}) do for s=1,4 do for k=1,20 do w(A.bo+4,hp); w(A.b2+4,hp); play(12) end; shot("duo"..g.."_"..s) end; rep("duo serie "..g) end
     w(A[CH<2 and "bo" or "b2"]+4,0); play(60); shot("chute"); wait({[8]=true,[9]=true}); shot(win.."0"); rep("transition")
     for _,ph in ipairs({3,5,7,9}) do for k=1,400 do if r(A.bossPhase)>=ph then break end; play(1) end
-      local lo=r(A.bo+8); for s=1,4 do for k=1,(ph==5 and 24 or 16) do w(A.bo+4,lo+1000); play(12) end; shot(win..ph.."_"..s) end; rep(win.." phase "..ph); w(A.bo+4,lo); play(6); reset() end
+      local lo=r(A.bo+8); if ph==9 and os.getenv("QUOI")=="fixe" then local u8,n,l0=mainmemory.read_u8,0,8; for i=1,1200 do w(A.bo+4,lo+1000); w(A.inv,21); local e=u8(A.las+10); if u8(A.las)==1 and e==8 and l0<8 then n=n+1; play(4); for k=1,4 do shot("l"..n.."_"..k); play(12) end; if n==3 then break end end; l0=e; play(1) end; log:write("lasers "..n.."\n") end      -- lasers fixes de Mai
+      for s=1,4 do for k=1,(ph==5 and 24 or 16) do w(A.bo+4,lo+1000); play(12) end; shot(win..ph.."_"..s) end; rep(win.." phase "..ph); w(A.bo+4,lo); play(6); reset() end
     play(60); suite(CH%2==0)
   else w(A.power,128); play(tonumber(os.getenv("VAGUES") or "20")); w(A.testJump,2); step(40,{}); shot("dlg1")
     for i=1,60 do local K=r(A.dbg+14)>>8; if (K==2 or K==3 or K==5 or K==11 or K==13) and i>3 and r(A.bo+10)>0 then break end; play(20,false,{A=false,B=true}) end; reset()

@@ -1160,14 +1160,22 @@ static Ball ball[NBL]; static Tmpl rev;           // rev : tir de represailles d
 static void ballAdd(u8 a, u8 speed, s16 hp) {      // partent aussi pendant un effacement, comme dans TH05
     speed = tune(speed); for (Ball* b = ball; b < ball + NBL; b++) if (!b->on) { b->on = 1; b->fire = !hp; b->age = 0; b->hurt = 0; b->hp = hp; b->x = bo.x; b->y = bo.y; vel(&b->vx, &b->vy, a, speed); return; }
 }
-static void ballUpdate(void) {
-    for (Ball* b = ball; b < ball + NBL; b++) {
+static s16 rowLo[8], rowHi[8];                  // etendue en x des tirs de chaque bande de 32 pixels, pour ecarter d'un coup la plupart des boules
+static void rowSpan(void) { for (u16 k = 0; k < 8; k++) { s16 lo = 32767, hi = -32768; for (const Shot* s = row[k]; s; s = s->next) { const s16 x = s->x; if (x < lo) lo = x; if (x > hi) hi = x; } rowLo[k] = lo; rowHi[k] = hi; } }
+static u16 ballShots(s16 x, s16 y) {            // hitShots(x, y, 5, 5), sans parcourir les tirs quand aucun n'est assez pres
+    s16 ry = shotHalf ? chr == MIMA ? 11 : 9 : 5, k = (y - ry + 4) >> 5, e = (y + ry + 4) >> 5; if (k < 0) k = 0; if (e > 7) e = 7; if (k > e) return 0;
+    const s16 a = FX(x - 1), b = a + FX(10); if ((rowHi[k] < a || rowLo[k] > b) && (rowHi[e] < a || rowLo[e] > b)) return 0;
+    return hitShots(x, y, 5, 5);
+}
+static __attribute__((noinline, optimize("O2"))) void ballUpdate(void) {
+    bool vu = FALSE; for (Ball* b = ball; b < ball + NBL; b++) {
         if (!b->on) continue;
         b->age++; b->x += b->vx; b->y += b->vy;
         if ((u16)(b->x + SP(16)) >= SP(416) || (u16)(b->y + SP(16)) >= SP(400)) { b->on = 0; continue; }
         if (b->on == 2) { if (b->age >= 16) b->on = 0; continue; }
         s16 x = PX(b->x), y = PX(b->y), dx = x - px, dy = y - py; if (dx > -5 && dx < 5 && dy > -5 && dy < 5) touch = TRUE;
-        u16 d = hitShots(x, y, 5, 5) + bombHits(x, y, 5, 5); if (chr == YUUKA) d = divu((u32)d << 2, 5); PTS(d); b->hurt = 0; if (!d) continue;
+        if (!vu) { vu = TRUE; rowSpan(); }
+        u16 d = ballShots(x, y); if (bombT) d += bombHits(x, y, 5, 5); b->hurt = 0; if (!d) continue; if (chr == YUUKA) d = divu((u32)d << 2, 5); PTS(d); if (!d) continue;
         if (b->fire) { se(SE_CLANK); continue; }
         b->hurt = 1; b->hp -= d; se(SE_HIT);
         if (b->hp < 0) { b->on = 2; b->age = 0; b->vx >>= 2; b->vy >>= 2; score += 5500; se(SE_KILL); if (b->y <= SP(240)) shoot(&rev, b->x, b->y, FALSE); }
@@ -1631,8 +1639,18 @@ static void beamTiles(u16 i, u16 vram, u16 q, u8 w, u8 edge, u16 k, u16 ext, u16
     lzKey[i] = key; if (w == 1 || (w == 5 && edge == 13)) { DMA_queueDma(DMA_VRAM, (void*)(beam_tiles + beam_off[w == 1 ? q + 65 : q] * 8), vram * 32, n * 48, 2); return; }
     beamDraw(lzPix + i * LZ_RAM, vram, q, edge, k, ext, n);
 }
+static struct { s16 x, y; u8 a, w, edge, n; u32 s[24]; } bCache[4];      // laser immobile : ses sprites de l'image precedente resservent (lzKey a 0 : perimes)
 static void beam(u16 i, s16 bx, s16 by, u8 a, u8 w, u8 edge) {       // w : epaisseur en pixels, 1 a 5
-    s16 c = sin_tab[(u8)a + 64], s = sin_tab[(u8)a]; u16 q = a & 127; bool neg = q > 64; if (neg) q = 128 - q;
+    s16 c = sin_tab[(u8)a + 64], s = sin_tab[(u8)a]; bool same = FALSE;
+    if (i < 4) {
+        typeof(bCache[0])* b = &bCache[i]; same = lzKey[i] && b->a == a && b->w == w && b->edge == edge && b->x == bx && b->y == by;
+        if (same && b->n && spi + b->n + (w > 2) <= 80) {
+            if (w > 2) spr(bx + ((c * 9) >> 8) - 8, by + ((s * 9) >> 8) - 8, SZ(2, 2), TA(edge == 13 ? 2 : 3, T_BEAM));
+            const u32* p = b->s; u32* o = (u32*)sp; u16 id = spi; for (u16 n = b->n; n--;) { *o++ = *p++ | ++id; *o++ = *p++; } sp = (VDPSprite*)o; spi = id; return;
+        }
+        if (!same) { b->x = bx; b->y = by; b->a = a; b->w = w; b->edge = edge; b->n = 0; }
+    }
+    u16 q = a & 127; bool neg = q > 64; if (neg) q = 128 - q;
     bool steep = q >= 32; u16 cq = sin_tab[q + 64], sq = sin_tab[q], big = steep ? sq : cq, k = divu((u32)(steep ? cq : sq) << 8, big), ext = divu(((u32)w << 8) + (big >> 1), big), n = (((24 * k) >> 8) + ext + 7) >> 3;
     u16 vram = T_ENEMY + (bo.kind == B_EXALICE ? 122 : bo.kind == B_MAI ? 144 : 162) + i * 12; beamTiles(i, vram, q, w, edge, k, ext, n);
     if (w > 2 && spi < 80) spr(bx + ((c * 9) >> 8) - 8, by + ((s * 9) >> 8) - 8, SZ(2, 2), TA(edge == 13 ? 2 : 3, T_BEAM));
@@ -1648,6 +1666,7 @@ static void beam(u16 i, s16 bx, s16 by, u8 a, u8 w, u8 edge) {       // w : epai
         s16 y = z >> 4; if (y <= -32 || y >= 224) { if (dm < 0 ? y <= -32 : y >= 224) break; continue; }
         o->y = y + 128; ((u16*)o)[1] = (size << 8) | ++id; o->attribut = at; o->x = Mz; o++; left--;
     }
+    if (same && left && id != spi && id - spi <= 12) { const u32* p = (u32*)sp; u32* d = bCache[i].s; u16 n = bCache[i].n = id - spi; while (n--) { *d++ = *p++ & 0xFFFFFF00; *d++ = *p++; } }
     sp = o; spi = id;
 }
 static const u8 LZW[9] = {1, 1, 1, 2, 2, 3, 4, 4, 5};      // epaisseur PC-98 -> Megadrive
