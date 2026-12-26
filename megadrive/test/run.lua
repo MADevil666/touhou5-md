@@ -33,7 +33,7 @@ local ok,err=pcall(function()
     for l=1,4 do appui({Down=true}); appui({Down=true}); appui({Right=true}); step(30); appui({Up=true}); step(8); appui({Up=true}); step(12); shot("slow"..l) ; appui({A=true}); step(4); shot("turbo"..l); appui({A=true}); step(4) end
     log:write("slow "..mainmemory.read_u8(A.optSlow).."\n"); for i=1,3 do appui({Down=true}); step(8) end; appui({A=true}); step(4); log:write("apres reset "..mainmemory.read_u8(A.optSlow).."\n"); shot("reset"); log:close(); client.exit(); return end
   if M=="jukebox" then               -- salle de musique : liste des cinq jeux
-    etat(0xA100,{Start=true}); step(8); for i=1,2 do appui({Down=true}) end; appui({Start=true}); etat(0xA300); step(60); shot("j5"); for j=4,1,-1 do appui({Left=true}); step(40); shot("j"..j) end; log:close(); client.exit(); return end
+    etat(0xA100,{Start=true}); step(8); for i=1,2 do appui({Down=true}) end; appui({Start=true}); etat(0xA300); step(200); for j=5,1,-1 do appui({A=true}); step(400); shot("j"..j); appui({Left=true}); step(40) end; log:close(); client.exit(); return end
   if M=="langue" then                -- option Language : les cinq langues, puis salle de musique en japonais
     etat(0xA100,{Start=true}); step(8); for i=1,3 do appui({Down=true}) end; appui({Start=true}); step(20); for i=1,3 do appui({Up=true}) end; step(4); shot("l0")
     for i=1,4 do appui({Right=true}); step(20); shot("l"..i); for k=1,3 do appui({Down=true}); step(4); shot("l"..i.."_"..k) end; for k=1,3 do appui({Up=true}) end end
