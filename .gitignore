@@ -47,6 +47,7 @@
 !/megadrive/src/bomb.h
 !/megadrive/src/bullets.h
 !/megadrive/src/bullets.s
+!/megadrive/src/bullets_extra.s
 !/megadrive/src/drv_xgm2.s
 !/megadrive/src/ending.h
 !/megadrive/src/enemies.s

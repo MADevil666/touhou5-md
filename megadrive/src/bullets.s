@@ -5,13 +5,24 @@
 // Registres : a0 boulette, a1 carte, a2 table, a3 cellule, a4 entree, a5 xy_tab, a6 sprite libre, d6 px, d7 compteur (mot haut : nb de sprites, lu apres un swap)
 // xy_tab : pour chaque pixel v (pas de 64 octets, donc position 10.6 & 0xFFC0) : { decalage dans la cellule, colonne*2 }, { idem en y, ligne*64 },
 //   puis pour une image centree 2 pixels plus loin, au pas de 4 : { demi-cellule*8, colonne*2 }, { demi-cellule*16, ligne*64 }, puis v+120 et v+116 (coordonnees de sprite)
+// Compile deux fois : avec EXTRA_LOOP (bullets_extra.s), boucle utilisee partout, qui evite de cacher des boulettes ; sans, celle de la v1.3.1, gardee en reserve (choix dans runBullets)
 #include "gfx_data_asm.h"
     .text
     .align 2
     .equ LIM,    232*64
+#ifndef EXTRA_LOOP
     .equ NEAR,   40*64
+#else /* EXTRA_LOOP */
+    .equ NEAR,   64*64              // boite de priorite : 32 pixels de chaque cote du joueur
+    .equ ALERT,  40*64
+    .equ ALOFF,  (NEAR-ALERT)/2
+#endif /* EXTRA_LOOP */
     .equ GRAZE,  24*64
+#ifndef EXTRA_LOOP
     .equ GRZOFF, (NEAR-GRAZE)/2
+#else /* EXTRA_LOOP */
+    .equ GRZOFF, (ALERT-GRAZE)/2
+#endif /* EXTRA_LOOP */
     .equ C_NEAR, 32
     .equ HIT,    300
     .equ HITOFF, (GRAZE-HIT)/2
@@ -29,7 +40,18 @@
     .equ C_DLIM, 38
     .equ C_DTAB, 40
     .equ C_DUSE, 84
+#ifdef EXTRA_LOOP
+    .equ C_NEED, 128
+    .equ C_RES,  130
+    .equ C_FLIP, 132
+    .equ C_BOMB, 134
+    .equ C_PRIO, 136
+    .equ C_SATP, 138
+#endif /* EXTRA_LOOP */
 
+#ifdef EXTRA_LOOP
+#define bullets_run bullets_run_extra
+#endif
     .globl bullets_run
 bullets_run:                        // utilise la variable globale ctx
     movem.l %d2-%d7/%a2-%a6,-(%sp)
@@ -46,11 +68,19 @@ bullets_run:                        // utilise la variable globale ctx
     lea     xy_tab,%a5
     move.l  14(%a4),%a1
     move.l  C_SAT(%a4),%a6
+#ifdef EXTRA_LOOP
+    move.w  C_FLIP(%a4),%d4         // mot haut : bit 31, plus de sprite pour les kunais qui en chevauchent un autre ; sans sprite, la nouvelle boulette recouvre l'ancienne : bit 30 kunais, bit 29 rondes
+    swap    %d4
+#endif /* EXTRA_LOOP */
     move.w  #LIM,%d4
     move.l  #0xFFC0,%d5             // mot haut : familles de kunais posees dans le plan A (bits 24 a 27 de ktab), rendu a la fin
     lea     bullet_tab,%a2
     move.w  C_SATM(%a4),%d0
+#ifndef EXTRA_LOOP
     sub.w   #14,%d0                 // reserve pour les boulettes rondes qui se chevauchent
+#else /* EXTRA_LOOP */
+    sub.w   C_RES(%a4),%d0          // reserve pour les boulettes qui se chevauchent (voir runBullets)
+#endif /* EXTRA_LOOP */
     sub.w   C_RESD(%a4),%d0
     bpl.s   1f
     moveq   #0,%d0
@@ -176,6 +206,10 @@ bullets_run:                        // utilise la variable globale ctx
 .Lfull:
     swap    %d7
     addq.w  #1,ctx+C_OVER
+#ifdef EXTRA_LOOP
+    btst    #29,%d4                 // une image sur deux, c'est l'autre boulette qui reste entiere
+    beq     .Lpris
+#endif /* EXTRA_LOOP */
     jmp     .Lw(%pc,%d1.w)
     .balign 4
 .Lw:
@@ -219,11 +253,18 @@ bullets_run:                        // utilise la variable globale ctx
     dbra    %d7,.Lloop
     bra     .Ldone
 
+#ifndef EXTRA_LOOP
 // vrai conflit : la boulette part en sprite materiel s'il en reste, sinon elle ecrase
+#else /* EXTRA_LOOP */
+// vrai conflit : la boulette part en sprite materiel s'il en reste, sinon elle ecrase, une image sur deux
+#endif /* EXTRA_LOOP */
 .Lconflict:
     swap    %d7
     cmp.w   ctx+C_SATM,%d7
     bcc     .Lfull
+#ifdef EXTRA_LOOP
+    addq.w  #1,ctx+C_NEED
+#endif /* EXTRA_LOOP */
     addq.w  #1,%d7
     move.w  -8(%a0),%d0
     and.w   %d5,%d0
@@ -379,7 +420,29 @@ bullets_run:                        // utilise la variable globale ctx
     move.l  (%a4),64(%a3)
     dbra    %d7,.Mloop
     bra     .Ldone
+#ifndef EXTRA_LOOP
 .Mpris:
+#else /* EXTRA_LOOP */
+.Mpris:                             // cases et images ont toutes le bit de priorite (sauf le decor d'une bombe) : deux ET suffisent pour voir un chevauchement
+    tst.l   %d4
+    bmi   .Mplein
+    move.l  (%a3),%d0
+    and.l   (%a4),%d0
+    move.l  64(%a3),%d1
+    and.l   4(%a4),%d1
+    or.l    %d1,%d0
+    and.l   #0x80008000,%d0
+    bne.s   .Mconf
+    tst.w   ctx+C_BOMB
+    bne.s   .Mlibre
+    move.l  (%a4)+,%d0              // cases disjointes : simple reunion
+    or.l    %d0,(%a3)
+    move.l  (%a4),%d0
+    or.l    %d0,64(%a3)
+    dbra    %d7,.Mloop
+    bra     .Ldone
+.Mlibre:                            // seulement les cases libres
+#endif /* EXTRA_LOOP */
     .irp o,0,2,64,66
     move.w  (%a4)+,%d0
     beq.s   1f
@@ -390,6 +453,40 @@ bullets_run:                        // utilise la variable globale ctx
     .endr
     dbra    %d7,.Mloop
     bra     .Ldone
+#ifdef EXTRA_LOOP
+.Mconf:                             // vrai conflit : un sprite de la reserve, comme les rondes
+    swap    %d7
+    cmp.w   ctx+C_SATM,%d7
+    bcc.s   .Mfini
+    addq.w  #1,ctx+C_NEED
+    addq.w  #1,%d7
+    move.w  -8(%a0),%d0
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    move.w  %d7,(%a6)+
+    swap    %d7
+    lea     dir_tab+32768,%a4
+    move.w  (%a4,%d3.w),(%a6)+
+    move.w  -10(%a0),%d0
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Mloop
+    bra     .Ldone
+.Mfini:
+    swap    %d7
+    bset    #31,%d4
+.Mplein:                            // plus rien : une image sur deux chacune
+    btst    #30,%d4
+    beq   .Mlibre
+    .irp o,0,2,64,66
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    move.w  %d0,\o(%a3)
+1:
+    .endr
+    dbra    %d7,.Mloop
+    bra     .Ldone
+#endif /* EXTRA_LOOP */
 
 .Lbloc:                             // une image ou deux, le temps du chargement : tuile entiere au pas de 8 pixels
     lea     dir_tab+32768,%a4
@@ -436,13 +533,29 @@ bullets_run:                        // utilise la variable globale ctx
     sub.w   ctx+C_PY,%d3
     cmp.w   #NEAR,%d3
     bcc     .Lfar
+#ifdef EXTRA_LOOP
+    sub.w   #ALOFF,%d2
+    cmp.w   #ALERT,%d2
+    bcc     .Lprio
+    sub.w   #ALOFF,%d3
+    cmp.w   #ALERT,%d3
+    bcc     .Lprio
+#endif /* EXTRA_LOOP */
     move.w  %d4,ctx+C_NEAR          // alerte (valeur non nulle)
     sub.w   #GRZOFF,%d2
     cmp.w   #GRAZE,%d2
+#ifndef EXTRA_LOOP
     bcc     .Lfar
+#else /* EXTRA_LOOP */
+    bcc     .Lprio
+#endif /* EXTRA_LOOP */
     sub.w   #GRZOFF,%d3
     cmp.w   #GRAZE,%d3
+#ifndef EXTRA_LOOP
     bcc     .Lfar
+#else /* EXTRA_LOOP */
+    bcc     .Lprio
+#endif /* EXTRA_LOOP */
     sub.w   #HITOFF,%d2
     cmp.w   #HIT,%d2
     bcc     1f
@@ -451,10 +564,54 @@ bullets_run:                        // utilise la variable globale ctx
     bcc     1f
     addq.w  #1,ctx+C_HIT
 1:  bset    #0,-3(%a0)
+#ifndef EXTRA_LOOP
     bne     .Lfar
+#else /* EXTRA_LOOP */
+    bne     .Lprio
+#endif /* EXTRA_LOOP */
     addq.w  #1,ctx+C_GRZ
+#ifdef EXTRA_LOOP
+    bra     .Lprio
+
+// boulette proche du joueur : sprite d'office, avec quelques places que les autres ne prennent pas
+.Lprio:
+    tst.w   ctx+C_SATP
+    beq     .Lfar
+    move.w  (%a0),%d3
+    bpl.s   1f
+    cmp.w   #0x8200,%d3
+    bcs.s   1f
+    cmp.w   #0x8480,%d3
+    bcs     .Lfar                   // laser
+1:  addq.w  #1,ctx+C_PRIO
+    swap    %d7
+    cmp.w   ctx+C_SATP,%d7
+    bcc.s   3f
+    addq.w  #1,%d7
+    addq.l  #2,%a0
+    and.w   %d5,%d1
+    move.w  16(%a5,%d1.w),(%a6)+
+    move.w  %d7,(%a6)+
+    swap    %d7
+    tst.w   %d3
+    bmi.s   2f
+    lea     (%a2,%d3.w),%a4         // ronde : l'attribut est le meme pour tous les decalages
+    move.w  BTAB2+2(%a4),(%a6)+
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Lloop
+    bra     .Ldone
+2:  lea     dir_tab+32768,%a4
+    move.w  (%a4,%d3.w),(%a6)+
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Lloop
+    bra     .Ldone
+3:  swap    %d7
+#endif /* EXTRA_LOOP */
     bra     .Lfar
 
+#ifndef EXTRA_LOOP                  // le reste n'existe qu'une fois
 // u32 young_fast(Bullet* b, Young* q, u32 n) : une boulette sur deux en descendant, tant que rien de special n'arrive.
 // Rend 0, ou le nombre restant, celle qui arrete comprise ; mot haut = 1 : deja avancee, elle sort de l'ecran
     .globl young_fast
@@ -585,3 +742,4 @@ cy_tab:
     .word (v&0xF8)<<3 | (v&4)<<10
     .set v,v+1
     .endr
+#endif

@@ -2375,11 +2375,18 @@ static void mirrorDraw(void) {                  // le fil du bouclier d'Alice, p
     u16* m = MAPROW0 + 32 + ((PX(pup[0].y) >> 3) << 5); for (u16 c = PX(pup[0].x) >> 3, e = PX(pup[1].x) >> 3; c <= e; c++) m[c] = 0x8000 | TA(2, T_MIR + 25);
 }
 static void runBullets(void) {
+    const bool X = TRUE; const s16 d = X ? 28 : 16;      // X : boucle qui ne cache pas les boulettes, partout (FAUX : celle de la v1.3.1, un peu plus rapide ; une condition sur stageN ou rank marche aussi). d : demi-boite autour du joueur, 32 ou 20 pixels
     slotUpdate(); ctx.resDir = min(ctx.lasN, 32); ctx.lasN = 0;
-    youngUpdate(); ctx.px = FX(px + 4 - 20); ctx.py = FX(py + 4 - 20); ctx.near = ctx.hit = ctx.graze = 0;
+    youngUpdate(); ctx.px = FX(px - d); ctx.py = FX(py - d); ctx.near = ctx.hit = ctx.graze = 0;
+    if (X) {                                    // aucune boulette ne doit rester cachee : reserve de sprites pour les chevauchements ; elle monte d'un coup et redescend d'un sprite par image, sinon les kunais trembleraient entre sprite et plan
+        static u16 want; u16 k = ctx.satIndex >= ctx.satMax ? ctx.satMax : ctx.need + 2; want = k > want ? k : want ? want - 1 : 0;
+        ctx.need = 0; ctx.reserve = max(want, 14); ctx.flip = frame & 1 ? 0x6000 : 0; ctx.bomb = bombT | pic;
+    }
     ctx.sat = spBuf + 1; ctx.satIndex = 1; ctx.satMax = 78 - min(others, 60);      // sprite 0 = hitbox, devant tout
-    u16 n = ctx.count; ctx.arr = young; ctx.count = ny; bullets_run();
-    ctx.arr = bullets; ctx.count = n; bullets_run();
+    if (X) { ctx.satPrio = ctx.satMax; ctx.satMax -= min(ctx.prio + 2, 14); ctx.prio = 0; }      // pres du joueur, sprites d'abord : places gardees selon l'image precedente
+    void (*const run)(void) = X ? bullets_run_extra : bullets_run;
+    u16 n = ctx.count; ctx.arr = young; ctx.count = ny; run();
+    ctx.arr = bullets; ctx.count = n; run();
 }
 typedef struct { const u8 *mus, *musBoss; u16 midT; void (*midStart)(void); void (*bossStart)(void); } StageRun;
 static const StageRun runs[N_STAGES] = {
